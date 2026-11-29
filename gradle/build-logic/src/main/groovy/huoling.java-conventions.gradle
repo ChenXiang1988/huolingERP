@@ -1,5 +1,5 @@
 /*
- * 所有 Java 模块的公共约定：Java 17、Spring Boot 依赖版本（BOM）、Lombok、编译参数、JUnit 5
+ * 所有 Java 模块的公共约定：Java 21、Spring Boot 依赖版本（BOM）、Lombok、编译参数、JUnit 5
  */
 plugins {
     id 'java-library'
@@ -12,7 +12,7 @@ def libs = extensions.getByType(VersionCatalogsExtension).named('libs')
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 

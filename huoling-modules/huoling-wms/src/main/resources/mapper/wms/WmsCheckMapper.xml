@@ -3,7 +3,7 @@
 <mapper namespace="com.huoling.erp.modules.wms.mapper.WmsCheckMapper">
 
     <sql id="viewColumns">
-        c.id, c.doc_no, c.warehouse_id, w.name AS warehouse_name, c.biz_date, c.status, c.remark, c.freeze, c.flow_instance_id, c.dept_id,
+        c.id, c.doc_no, c.warehouse_id, w.name AS warehouse_name, c.biz_date, c.status, c.remark, c.frozen, c.flow_instance_id, c.dept_id,
         c.create_by, cu.nickname AS create_by_name, c.confirm_by, fu.nickname AS confirm_by_name, c.confirm_time,
         c.create_time, c.update_time
     </sql>

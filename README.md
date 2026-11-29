@@ -14,7 +14,7 @@
   <a href="https://github.com/ChenXiang1988/huolingERP/actions/workflows/ci.yml"><img src="https://github.com/ChenXiang1988/huolingERP/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/ChenXiang1988/huolingERP/releases/latest"><img src="https://img.shields.io/github/v/release/ChenXiang1988/huolingERP" alt="release" /></a>
   <a href="https://github.com/ChenXiang1988/huolingERP/stargazers"><img src="https://img.shields.io/github/stars/ChenXiang1988/huolingERP?style=flat&logo=github" alt="stars" /></a>
-  <img src="https://img.shields.io/badge/Java-17-orange.svg" alt="java" />
+  <img src="https://img.shields.io/badge/Java-21-orange.svg" alt="java" />
   <img src="https://img.shields.io/badge/Spring%20Boot-4.1-brightgreen.svg" alt="spring boot" />
   <img src="https://img.shields.io/badge/Vue-3.5-42b883.svg" alt="vue" />
   <img src="https://img.shields.io/badge/Ant%20Design%20Vue-4.2-1677ff.svg" alt="antdv" />
@@ -123,7 +123,7 @@ flowchart LR
 
 ### 方式一：免装数据库体验
 
-只需要 JDK 17 和 Node 20+：
+只需要 JDK 21 和 Node 20+：
 
 ```bash
 ./gradlew bootTestRun                         # 后端：H2 内存库 + 内存缓存
@@ -134,7 +134,7 @@ cd huoling-web && npm install && npm run dev    # 前端：http://localhost:5173
 
 ### 方式二：Docker 一键部署
 
-安装了 Docker（含 Compose v2）时，一条命令启动 MySQL、Redis、后端和前端：
+安装了 Docker（含 Compose v2）时，一条命令启动 PostgreSQL、Redis、后端和前端：
 
 ```bash
 cd docker
@@ -144,14 +144,14 @@ docker compose up -d --build
 
 启动完成后访问 http://localhost（端口见 `.env` 中的 `WEB_PORT`）。也可以使用 Release 中的 Docker 部署包，直接拉取 `ghcr.io` 上的镜像。
 
-### 方式三：源码运行（MySQL + Redis）
+### 方式三：源码运行（PostgreSQL + Redis）
 
 ```bash
 # 1. 初始化数据库（会删除并重建全部表）
-mysql -uroot -p -e "CREATE DATABASE huoling_erp DEFAULT CHARSET utf8mb4"
-mysql -uroot -p huoling_erp < sql/init.sql
+psql -U postgres -c "CREATE DATABASE huoling_erp"
+psql -U postgres -d huoling_erp -f sql/init.sql
 
-# 2. 启动后端（默认连接本机 MySQL root / root 和本机 Redis，
+# 2. 启动后端（默认连接本机 PostgreSQL postgres / postgres 和本机 Redis，
 #    可用 DB_URL、DB_USERNAME、DB_PASSWORD、REDIS_HOST、REDIS_PORT、REDIS_PASSWORD 覆盖）
 DB_PASSWORD=你的密码 ./gradlew bootRun
 
@@ -167,8 +167,8 @@ cd huoling-web && npm install && npm run dev
 
 | 分类 | 技术 | 环境要求 |
 | --- | --- | --- |
-| 后端 | Java 17、Spring Boot 4.1、Spring Security + JWT、MyBatis-Plus 3.5、Flowable 8、JasperReports 7；平台接口用 JDK HttpClient 自行实现签名与 OAuth | JDK 17 |
-| 数据与缓存 | MySQL、Redis（可切换为内存缓存） | MySQL 8.0+、Redis 6.2+ |
+| 后端 | Java 21、Spring Boot 4.1、Spring Security + JWT、MyBatis-Plus 3.5、Flowable 8、JasperReports 7；平台接口用 JDK HttpClient 自行实现签名与 OAuth | JDK 21 |
+| 数据与缓存 | PostgreSQL、Redis（可切换为内存缓存） | PostgreSQL 16+、Redis 6.2+ |
 | 前端 | Vue 3.5、Vite 7、Ant Design Vue 4.2、Pinia、Vue Router、ECharts 5、vue-i18n | Node 20+ |
 | 小程序 | uni-app（Vue 3），微信小程序 | 微信开发者工具 |
 | 构建部署 | Gradle 多模块、Docker / Docker Compose、Nginx、GitHub Actions | Docker 20.10+、Nginx 1.20+ |
@@ -227,7 +227,7 @@ huoling-ecom
 
 Connectors are implemented from the platforms' public documentation and tested against local mock servers; verify them with your own developer accounts before production use.
 
-**Quick start** without MySQL / Redis: `./gradlew bootTestRun`, then `cd huoling-web && npm install && npm run dev` and open http://localhost:5173 (tenant「泓湖软件」, `admin` / `admin123`). A complete demo seller is generated automatically in about 1–2 minutes (10 stores, 40 products with images, 120 days of orders, inbound shipments, settlements, ads, customer service, FBA, overseas warehouses and more). With Docker: `cd docker && cp .env.example .env && docker compose up -d --build`, set `HUOLING_ECOM_DEMO_DATA=true` in `.env` for demo data.
+**Quick start** without PostgreSQL / Redis: `./gradlew bootTestRun`, then `cd huoling-web && npm install && npm run dev` and open http://localhost:5173 (tenant「泓湖软件」, `admin` / `admin123`). A complete demo seller is generated automatically in about 1–2 minutes (10 stores, 40 products with images, 120 days of orders, inbound shipments, settlements, ads, customer service, FBA, overseas warehouses and more). With Docker: `cd docker && cp .env.example .env && docker compose up -d --build`, set `HUOLING_ECOM_DEMO_DATA=true` in `.env` for demo data.
 
 **Documentation**: [repository](https://github.com/ChenXiang1988/huolingERP) · [developer docs](docs/development.md) (in Chinese).
 

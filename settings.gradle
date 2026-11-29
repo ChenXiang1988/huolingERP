@@ -1,6 +1,11 @@
 pluginManagement {
-    // 公共构建约定（Java 17、Spring Boot BOM、Lombok、编译参数），见 gradle/build-logic
+    // 公共构建约定（Java 21、Spring Boot BOM、Lombok、编译参数），见 gradle/build-logic
     includeBuild('gradle/build-logic')
+}
+
+plugins {
+    // 让 Gradle 在缺少对应 JDK 时自动下载（Java 21 工具链），无需手动安装
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
 rootProject.name = 'huolingERP'

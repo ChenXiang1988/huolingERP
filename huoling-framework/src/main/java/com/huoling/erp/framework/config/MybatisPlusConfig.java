@@ -44,7 +44,7 @@ public class MybatisPlusConfig {
         interceptor.addInnerInterceptor(new LazyDataPermissionInterceptor());
         // 业务模块的附加行级过滤（如电商的店铺授权），同样要在分页之前
         rowFilters.orderedStream().forEach(interceptor::addInnerInterceptor);
-        PaginationInnerInterceptor pagination = new PaginationInnerInterceptor(DbType.MYSQL);
+        PaginationInnerInterceptor pagination = new PaginationInnerInterceptor(DbType.POSTGRE_SQL);
         // 单页最多 500 条，防止 size 传超大值一次拉全表
         pagination.setMaxLimit(MAX_PAGE_SIZE);
         interceptor.addInnerInterceptor(pagination);

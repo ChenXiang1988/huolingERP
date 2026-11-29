@@ -2,12 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.huoling.erp.modules.scm.mapper.ScmPriceMemoryMapper">
 
-    <!-- 赋值顺序：先按原日期 / 原价判断价格和日期，再改判断所依据的列（MySQL 按顺序求值，H2 取原值，两者结果一致） -->
+    <!-- 赋值顺序：先按原日期 / 原价判断价格和日期，再改判断所依据的列（PG 与 H2 都基于冲突行的原值求值，结果一致） -->
     <insert id="upsert">
         INSERT INTO scm_price_memory (kind, partner_id, material_id, last_date, last_price, min_date, min_price, max_date, max_price,
                                       create_time, update_time)
         VALUES (#{kind}, #{partnerId}, #{materialId}, #{date}, #{lastPrice}, #{date}, #{minPrice}, #{date}, #{maxPrice}, NOW(), NOW())
-        ON DUPLICATE KEY UPDATE
+        ON CONFLICT ON CONSTRAINT uk_price_memory DO UPDATE SET
             last_price = CASE WHEN #{date} &gt;= last_date THEN #{lastPrice} ELSE last_price END,
             last_date = CASE WHEN #{date} &gt;= last_date THEN #{date} ELSE last_date END,
             min_date = CASE WHEN #{minPrice} &lt; min_price THEN #{date} ELSE min_date END,

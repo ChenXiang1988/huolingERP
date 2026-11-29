@@ -31,10 +31,10 @@
 
     <!-- 按小时的订单数与销售额 -->
     <select id="selectHourly" resultType="map">
-        SELECT HOUR(o.order_time) AS "hr", COUNT(*) AS "orders", COALESCE(SUM(o.total_base), 0) AS "sales"
+        SELECT EXTRACT(HOUR FROM o.order_time) AS "hr", COUNT(*) AS "orders", COALESCE(SUM(o.total_base), 0) AS "sales"
         FROM ecom_order o
         WHERE <include refid="range"/>
-        GROUP BY HOUR(o.order_time)
+        GROUP BY EXTRACT(HOUR FROM o.order_time)
     </select>
 
 </mapper>

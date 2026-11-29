@@ -21,7 +21,7 @@
     <!-- 订单口径：下单时间在期间内、未取消的订单 -->
     <select id="selectOrderCells" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$Cell">
         SELECT o.store_id, oi.seller_sku, COALESCE(o.ship_country, '') AS country,
-               YEAR(o.order_time) * 100 + MONTH(o.order_time) AS period,
+               EXTRACT(YEAR FROM o.order_time) * 100 + EXTRACT(MONTH FROM o.order_time) AS period,
                MAX(oi.material_id) AS material_id,
                COUNT(DISTINCT o.id) AS orders, SUM(x.head) AS order_heads, SUM(oi.qty) AS qty,
                SUM(x.share * o.total_base) AS sales_gross,
@@ -45,7 +45,7 @@
                     GROUP BY oi3.order_id) t ON t.order_id = oi2.order_id) x ON x.item_id = oi.id
         WHERE o.status &lt;&gt; 'CANCELLED' AND o.order_time &gt;= #{begin} AND o.order_time &lt; #{end}
         <if test="storeId != null">AND o.store_id = #{storeId}</if>
-        GROUP BY o.store_id, oi.seller_sku, COALESCE(o.ship_country, ''), YEAR(o.order_time) * 100 + MONTH(o.order_time)
+        GROUP BY o.store_id, oi.seller_sku, COALESCE(o.ship_country, ''), EXTRACT(YEAR FROM o.order_time) * 100 + EXTRACT(MONTH FROM o.order_time)
     </select>
 
     <!-- 结算明细的入账日期：没有时为结算周期结束日 -->
@@ -53,7 +53,7 @@
 
     <select id="selectSettlementOrderItems" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$TypedCell">
         SELECT o.store_id, oi.seller_sku, COALESCE(o.ship_country, '') AS country,
-               YEAR(<include refid="postedDate"/>) * 100 + MONTH(<include refid="postedDate"/>) AS period,
+               EXTRACT(YEAR FROM <include refid="postedDate"/>) * 100 + EXTRACT(MONTH FROM <include refid="postedDate"/>) AS period,
                si.item_type, SUM(x.share * si.amount * st.exchange_rate) AS amount
         FROM ecom_settlement_item si
         JOIN ecom_settlement st ON st.id = si.settlement_id
@@ -64,12 +64,12 @@
         WHERE <include refid="postedDate"/> &gt;= #{begin} AND <include refid="postedDate"/> &lt;= #{end}
         <if test="storeId != null">AND st.store_id = #{storeId}</if>
         GROUP BY o.store_id, oi.seller_sku, COALESCE(o.ship_country, ''),
-                 YEAR(<include refid="postedDate"/>) * 100 + MONTH(<include refid="postedDate"/>), si.item_type
+                 EXTRACT(YEAR FROM <include refid="postedDate"/>) * 100 + EXTRACT(MONTH FROM <include refid="postedDate"/>), si.item_type
     </select>
 
     <select id="selectSettlementUnlinked" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$TypedCell">
         SELECT st.store_id, COALESCE(si.seller_sku, '') AS seller_sku, '' AS country,
-               YEAR(<include refid="postedDate"/>) * 100 + MONTH(<include refid="postedDate"/>) AS period,
+               EXTRACT(YEAR FROM <include refid="postedDate"/>) * 100 + EXTRACT(MONTH FROM <include refid="postedDate"/>) AS period,
                si.item_type, SUM(si.amount * st.exchange_rate) AS amount
         FROM ecom_settlement_item si
         JOIN ecom_settlement st ON st.id = si.settlement_id
@@ -78,13 +78,13 @@
           AND (si.platform_order_no IS NULL OR si.platform_order_no = ''
                OR NOT EXISTS (SELECT 1 FROM ecom_order o WHERE o.store_id = st.store_id AND o.platform_order_no = si.platform_order_no))
         <if test="storeId != null">AND st.store_id = #{storeId}</if>
-        GROUP BY st.store_id, COALESCE(si.seller_sku, ''), YEAR(<include refid="postedDate"/>) * 100 + MONTH(<include refid="postedDate"/>), si.item_type
+        GROUP BY st.store_id, COALESCE(si.seller_sku, ''), EXTRACT(YEAR FROM <include refid="postedDate"/>) * 100 + EXTRACT(MONTH FROM <include refid="postedDate"/>), si.item_type
     </select>
 
     <!-- 首次结算（最早一笔订单收入的入账日期）在期间内的订单：件数、成本、头程、尾程、需申报 VAT -->
     <select id="selectSettledOrderCells" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$Cell">
         SELECT o.store_id, oi.seller_sku, COALESCE(o.ship_country, '') AS country,
-               YEAR(f.first_posted) * 100 + MONTH(f.first_posted) AS period,
+               EXTRACT(YEAR FROM f.first_posted) * 100 + EXTRACT(MONTH FROM f.first_posted) AS period,
                MAX(oi.material_id) AS material_id,
                COUNT(DISTINCT o.id) AS orders, SUM(x.head) AS order_heads, SUM(oi.qty) AS qty,
                SUM(x.share * COALESCE(o.vat_amount, 0) * o.exchange_rate) AS vat,
@@ -102,34 +102,34 @@
         JOIN (<include refid="shareSelect"/>
               JOIN (<include refid="shareGroup"/> GROUP BY oi3.order_id) t ON t.order_id = oi2.order_id) x ON x.item_id = oi.id
         WHERE f.first_posted &gt;= #{begin} AND f.first_posted &lt;= #{end}
-        GROUP BY o.store_id, oi.seller_sku, COALESCE(o.ship_country, ''), YEAR(f.first_posted) * 100 + MONTH(f.first_posted)
+        GROUP BY o.store_id, oi.seller_sku, COALESCE(o.ship_country, ''), EXTRACT(YEAR FROM f.first_posted) * 100 + EXTRACT(MONTH FROM f.first_posted)
     </select>
 
     <select id="selectAllocations" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$TypedCell">
         SELECT a.store_id, COALESCE(a.seller_sku, '') AS seller_sku, '' AS country,
-               YEAR(a.alloc_date) * 100 + MONTH(a.alloc_date) AS period, a.item_type, SUM(a.amount_base) AS amount
+               EXTRACT(YEAR FROM a.alloc_date) * 100 + EXTRACT(MONTH FROM a.alloc_date) AS period, a.item_type, SUM(a.amount_base) AS amount
         FROM ecom_fee_allocation a
         WHERE a.alloc_date &gt;= #{begin} AND a.alloc_date &lt;= #{end}
         <if test="storeId != null">AND a.store_id = #{storeId}</if>
-        GROUP BY a.store_id, COALESCE(a.seller_sku, ''), YEAR(a.alloc_date) * 100 + MONTH(a.alloc_date), a.item_type
+        GROUP BY a.store_id, COALESCE(a.seller_sku, ''), EXTRACT(YEAR FROM a.alloc_date) * 100 + EXTRACT(MONTH FROM a.alloc_date), a.item_type
         UNION ALL
         <!-- 海外仓的仓租、入库费等按 SKU 分摊的费用（计入订单物流成本的不在这里） -->
         SELECT a.store_id, COALESCE(a.seller_sku, '') AS seller_sku, '' AS country,
-               YEAR(a.alloc_date) * 100 + MONTH(a.alloc_date) AS period, a.item_type, SUM(a.amount_base) AS amount
+               EXTRACT(YEAR FROM a.alloc_date) * 100 + EXTRACT(MONTH FROM a.alloc_date) AS period, a.item_type, SUM(a.amount_base) AS amount
         FROM ecom_owh_fee_alloc a
         WHERE a.order_id IS NULL AND a.alloc_date &gt;= #{begin} AND a.alloc_date &lt;= #{end}
         <if test="storeId != null">AND a.store_id = #{storeId}</if>
-        GROUP BY a.store_id, COALESCE(a.seller_sku, ''), YEAR(a.alloc_date) * 100 + MONTH(a.alloc_date), a.item_type
+        GROUP BY a.store_id, COALESCE(a.seller_sku, ''), EXTRACT(YEAR FROM a.alloc_date) * 100 + EXTRACT(MONTH FROM a.alloc_date), a.item_type
     </select>
 
     <select id="selectAdSpend" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$TypedCell">
         SELECT a.store_id, COALESCE(a.seller_sku, '') AS seller_sku, '' AS country,
-               YEAR(a.ad_date) * 100 + MONTH(a.ad_date) AS period, s.currency, SUM(a.spend) AS amount
+               EXTRACT(YEAR FROM a.ad_date) * 100 + EXTRACT(MONTH FROM a.ad_date) AS period, s.currency, SUM(a.spend) AS amount
         FROM ecom_ad_daily a
         JOIN ecom_store s ON s.id = a.store_id
         WHERE a.ad_date &gt;= #{begin} AND a.ad_date &lt;= #{end}
         <if test="storeId != null">AND a.store_id = #{storeId}</if>
-        GROUP BY a.store_id, COALESCE(a.seller_sku, ''), s.currency, YEAR(a.ad_date) * 100 + MONTH(a.ad_date)
+        GROUP BY a.store_id, COALESCE(a.seller_sku, ''), s.currency, EXTRACT(YEAR FROM a.ad_date) * 100 + EXTRACT(MONTH FROM a.ad_date)
     </select>
 
     <select id="selectStores" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$StoreAttr">
@@ -156,7 +156,7 @@
 
     <!-- VAT 汇总：应申报销售额 = 实付 − 退款 − 税额（不含税、扣除退款） -->
     <select id="selectVatSales" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$VatRow">
-        SELECT COALESCE(o.ship_country, '') AS country, YEAR(o.order_time) * 100 + MONTH(o.order_time) AS period,
+        SELECT COALESCE(o.ship_country, '') AS country, EXTRACT(YEAR FROM o.order_time) * 100 + EXTRACT(MONTH FROM o.order_time) AS period,
                o.tax_type, o.tax_facilitator AS facilitator, o.currency, COUNT(*) AS orders,
                SUM(o.total_amount - o.refund_amount - o.vat_amount - o.withheld_tax) AS taxable_fc,
                SUM((o.total_amount - o.refund_amount - o.vat_amount - o.withheld_tax) * o.exchange_rate) AS taxable_base,
@@ -165,18 +165,18 @@
         FROM ecom_order o
         WHERE o.status &lt;&gt; 'CANCELLED' AND o.tax_type IS NOT NULL AND o.order_time &gt;= #{begin} AND o.order_time &lt; #{end}
         <if test="storeId != null">AND o.store_id = #{storeId}</if>
-        GROUP BY COALESCE(o.ship_country, ''), YEAR(o.order_time) * 100 + MONTH(o.order_time), o.tax_type, o.tax_facilitator, o.currency
+        GROUP BY COALESCE(o.ship_country, ''), EXTRACT(YEAR FROM o.order_time) * 100 + EXTRACT(MONTH FROM o.order_time), o.tax_type, o.tax_facilitator, o.currency
         ORDER BY country, period, o.currency
     </select>
 
     <select id="selectVatInputs" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$VatRow">
-        SELECT s.marketplace AS country, YEAR(i.ship_date) * 100 + MONTH(i.ship_date) AS period,
+        SELECT s.marketplace AS country, EXTRACT(YEAR FROM i.ship_date) * 100 + EXTRACT(MONTH FROM i.ship_date) AS period,
                SUM(i.duty) AS duty, SUM(i.import_vat) AS import_vat
         FROM ecom_inbound i
         JOIN ecom_store s ON s.id = i.store_id
         WHERE i.status IN ('SHIPPED', 'RECEIVED') AND i.ship_date &gt;= #{begin} AND i.ship_date &lt;= #{end}
         <if test="storeId != null">AND i.store_id = #{storeId}</if>
-        GROUP BY s.marketplace, YEAR(i.ship_date) * 100 + MONTH(i.ship_date)
+        GROUP BY s.marketplace, EXTRACT(YEAR FROM i.ship_date) * 100 + EXTRACT(MONTH FROM i.ship_date)
         HAVING SUM(i.duty) &lt;&gt; 0 OR SUM(i.import_vat) &lt;&gt; 0
     </select>
 

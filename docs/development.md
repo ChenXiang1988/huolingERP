@@ -4,7 +4,7 @@
 
 | 端 | 技术栈 |
 | --- | --- |
-| 后端 | Java 17、Spring Boot 4.1、Spring Security + JWT、MyBatis-Plus 3.5、Redis、Flowable 8（工作流） |
+| 后端 | Java 21、Spring Boot 4.1、Spring Security + JWT、MyBatis-Plus 3.5、Redis、Flowable 8（工作流） |
 | 前端 | Vite、Vue 3、Ant Design Vue 4、Vue Router 4、Pinia、Axios、ECharts 5 |
 | 小程序 | uni-app（Vue 3），编译为微信小程序（`huoling-mp`，见「小程序」） |
 
@@ -36,25 +36,25 @@
 
 ### 1. 后端
 
-dev 环境默认连接本机 MySQL `localhost:3306/huoling_erp`（root / root）和本机 Redis，可用环境变量 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 覆盖。
+dev 环境默认连接本机 PostgreSQL `localhost:5432/huoling_erp`（postgres / postgres）和本机 Redis，可用环境变量 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 覆盖。
 
-工作流引擎的 `ACT_` 开头的表由 Flowable 在启动时自动创建 / 升级，不在 `init.sql` 中。MySQL 的 `DB_URL` 需要带上 `nullCatalogMeansCurrent=true`（dev 默认已带），否则 Flowable 可能误读其它库的表结构。
+工作流引擎的 `ACT_` 开头的表由 Flowable 在启动时自动创建 / 升级，不在 `init.sql` 中。
 
 ```bash
-mysql -uroot -p -e "CREATE DATABASE huoling_erp DEFAULT CHARSET utf8mb4"
-mysql -uroot -p huoling_erp < sql/init.sql   # 注意：会删除并重建全部表
+psql -U postgres -c "CREATE DATABASE huoling_erp"
+psql -U postgres -d huoling_erp -f sql/init.sql   # 注意：会删除并重建全部表
 ./gradlew bootRun
 ```
 
-Docker 部署：`docker/` 目录提供后端、前端（Nginx）镜像的 Dockerfile 和 `docker-compose.yml`（MySQL + Redis + 后端 + 前端），`cd docker && cp .env.example .env && docker compose up -d --build` 一键启动；`./docker/build.sh` 构建、推送镜像。
+Docker 部署：`docker/` 目录提供后端、前端（Nginx）镜像的 Dockerfile 和 `docker-compose.yml`（PostgreSQL + Redis + 后端 + 前端），`cd docker && cp .env.example .env && docker compose up -d --build` 一键启动；`./docker/build.sh` 构建、推送镜像。
 
-打包：`./gradlew build` 生成 `huoling-admin/build/libs/huoling-erp.jar`，`java -jar huoling-erp.jar --spring.profiles.active=prod` 运行。不装 MySQL / Redis 时 `./gradlew bootTestRun` 用 H2 内存库和内存缓存启动。
+打包：`./gradlew build` 生成 `huoling-admin/build/libs/huoling-erp.jar`，`java -jar huoling-erp.jar --spring.profiles.active=prod` 运行。不装 PostgreSQL / Redis 时 `./gradlew bootTestRun` 用 H2 内存库和内存缓存启动。
 
 ### 多环境配置
 
 | 环境 | 配置文件 | 数据库 | 缓存 |
 | --- | --- | --- | --- |
-| dev（默认） | `application-dev.yml` | 本机 MySQL | 本机 Redis |
+| dev（默认） | `application-dev.yml` | 本机 PostgreSQL | 本机 Redis |
 | prod | `application-prod.yml` | 全部取环境变量，无默认值 | Redis |
 
 切换环境：`--spring.profiles.active=prod`。常用环境变量：`DB_URL`、`DB_USERNAME`、`DB_PASSWORD`、`REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`、`JWT_SECRET`（生产必须设置，至少 32 字节）、`HUOLING_TENANT_ENABLED`（SaaS 多租户）、`HUOLING_DEMO_ENABLED`（演示模式）。
@@ -1224,7 +1224,7 @@ const ai = useAiPrefill('supplier', (data) => drawer.openCreate(data), () => dra
 - **主数据检索与下拉（issue #86）**：客户、供应商、物料（含 SKU）、用户、店铺等可能上千条的资料，下拉接口一律分页（`current` / `size`，默认 20、每页最多 50，不查总数），并支持 `ids`（按 ID 取已选记录、含停用的，供编辑回显）；仓库、库位、单位、字典、部门、科目、物流渠道等数据量小的仍一次性加载（库位按仓库加载并在页面内缓存，移动端扫码按编码在列表中匹配）。
   - 关键字匹配规则（`framework/data/SearchKeys`）：原字段包含关键字（物料：编码、名称、规格、条码；客户 / 供应商：编码、名称、联系人、电话），或**检索列** `search_key` 包含规范化后的关键字（转小写、去掉空格、斜杠、横线、括号等分隔符）。检索列由各字段计算，空格分隔多段：去掉分隔符的小写串（「12/R60 34TH」→ `12r6034th`）、只含数字的串（→ `126034`）、拼音首字母（「深圳智控」→ `szzk`，字母数字原样保留），所以「126034」「12r60」「szzk」「深圳 智控」都能检索到；各字段分段存放，关键字不会跨字段匹配。拼音用 pinyin4j（BSD，版本在 `libs.versions.toml`）：多音字取第一个读音（少数常用字在 `SearchKeys.PREFERRED` 中修正，如厦 x、长 c），含多音字时另存一份第二读音的首字母串（「重庆银行」同时有 `zqyx`、`cqyh`）；同一名称中多个多音字需要不同读音组合的匹配不到，可用汉字或编码检索。下拉和列表（物料管理、客户、供应商、款式）共用同一规则（各 Service 的 `keywordMatch`）。
   - 检索列的维护：实体实现 `Searchable`（`searchTexts()` 返回参与检索的字段，`searchKey` 加 `@JsonIgnore`）；插入时由 `MybatisPlusConfig` 的插入拦截器自动计算（导入、多规格生成 SKU、租户初始化等所有插入路径），修改后 Service 调用模块中声明的 `SearchKeyTable` Bean 的 `refresh(修改后重新读取的记录)`（如 `WmsSearchKeys`、`ScmSearchKeys`）；检索列为 NULL 的行（init.sql 初始数据、直接写库新增的记录）由 `SearchKeyBackfill` 在应用就绪后回填全部租户（只处理 NULL 行、按主键每批 500 行、可重复执行，多实例同时回填写入的值相同；回填完成前仍可按编码、名称检索）。修改计算规则时，把相应表的 `search_key` 置为 NULL 即可按新规则重算。新增需要检索的资料按同样方式接入。
-  - 性能与索引：关键字是前后模糊的 `LIKE '%…%'`，不能使用 B-tree 索引，也不对列套函数；下拉按编码排序取一页（`ORDER BY code LIMIT n`），可沿编码唯一键 `(code, tenant_id)` 顺序扫描、找够一页即停止，没有关键字时只读一页；有关键字时最坏情况扫描本租户的全部行（单表、只比较几个短列，十万行以内为毫秒到几十毫秒级）。数据量达到百万级时可考虑 MySQL ngram 全文索引（H2 不支持，未采用）。
+  - 性能与索引：关键字是前后模糊的 `LIKE '%…%'`，不能使用 B-tree 索引，也不对列套函数；下拉按编码排序取一页（`ORDER BY code LIMIT n`），可沿编码唯一键 `(code, tenant_id)` 顺序扫描、找够一页即停止，没有关键字时只读一页；有关键字时最坏情况扫描本租户的全部行（单表、只比较几个短列，十万行以内为毫秒到几十毫秒级）。数据量达到百万级时可考虑 PostgreSQL 的 pg_trgm 三元组索引（H2 不支持，未采用）。
 
 ## 单据开发的公共组件
 
@@ -1249,7 +1249,7 @@ huoling-ecom
 ├── settings.gradle             模块清单
 ├── gradle
 │   ├── libs.versions.toml      依赖版本目录，各模块通过 libs.xxx 引用
-│   ├── build-logic             构建约定插件 huoling.java-conventions（Java 17、Spring Boot BOM、Lombok、编译参数、JUnit 5）
+│   ├── build-logic             构建约定插件 huoling.java-conventions（Java 21、Spring Boot BOM、Lombok、编译参数、JUnit 5）
 │   └── wrapper
 ├── huoling-common                通用层：与业务无关、可被任何模块引用
 │   └── common
@@ -1292,7 +1292,7 @@ huoling-ecom
 │       └── router / store / directives / utils / constants
 ├── docker                      Dockerfile、docker-compose 与镜像构建脚本
 └── sql
-    └── init.sql                建表 + 初始数据（MySQL，H2 兼容）
+    └── init.sql                建表 + 初始数据（PostgreSQL）
 ```
 
 模块依赖（只允许单向）：`huoling-admin → huoling-modules/* → huoling-framework → huoling-common`。业务模块之间按实际引用声明依赖：`wms ← scm ← fin ← ecom`，`system ← monitor ← dashboard`，`workflow`、`ai` 只依赖 framework。

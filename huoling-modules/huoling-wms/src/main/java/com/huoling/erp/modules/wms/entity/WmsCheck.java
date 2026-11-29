@@ -31,7 +31,8 @@ public class WmsCheck extends BaseEntity {
 
     private String remark;
 
-    /** 冻结仓库 1：盘点完成前该仓库不能出入库、调拨 */
+    /** 冻结仓库 1：盘点完成前该仓库不能出入库、调拨（列名 frozen，freeze 是 PostgreSQL 保留字） */
+    @TableField("frozen")
     private Integer freeze;
 
     /** 差异审批流程实例 */

@@ -12,7 +12,7 @@ dependencies {
         exclude group: 'com.github.librepdf', module: 'openpdf'
     }
     implementation libs.openpdf
-    // 用 JDT 编译报表表达式：javac 在可执行 jar 中找不到依赖的类；jasperreports-jdt 自带的 ecj 版本过旧，不支持 Java 17
+    // 用 JDT 编译报表表达式：javac 在可执行 jar 中找不到依赖的类；jasperreports-jdt 自带的 ecj 版本过旧，不支持 Java 17/21
     implementation libs.jasperreports.jdt
     implementation libs.ecj
 }

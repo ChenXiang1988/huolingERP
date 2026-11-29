@@ -2,7 +2,7 @@
 #   docker build -f docker/backend.Dockerfile -t huoling-erp-backend .
 
 # ---------- 构建 ----------
-FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk AS build
+FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
 WORKDIR /src
 # Gradle 依赖缓存在 BuildKit 缓存中，重复构建不会重新下载
 COPY . .
@@ -10,7 +10,7 @@ RUN --mount=type=cache,target=/root/.gradle \
     chmod +x gradlew && ./gradlew --no-daemon :huoling-admin:bootJar
 
 # ---------- 运行 ----------
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:21-jre
 # 中文字体：单据打印（JasperReports）排版时用来测量文字宽度；curl 用于健康检查
 RUN apt-get update \
     && apt-get install -y --no-install-recommends fontconfig fonts-noto-cjk curl \

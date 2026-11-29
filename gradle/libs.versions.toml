@@ -35,7 +35,7 @@ jasperreports-jdt = { module = "net.sf.jasperreports:jasperreports-jdt", version
 ecj = { module = "org.eclipse.jdt:ecj", version.ref = "ecj" }
 pinyin4j = { module = "com.belerweb:pinyin4j", version.ref = "pinyin4j" }
 openpdf = { module = "com.github.librepdf:openpdf", version.ref = "openpdf" }
-mysql-connector = { module = "com.mysql:mysql-connector-j" }
+postgresql = { module = "org.postgresql:postgresql" }
 h2 = { module = "com.h2database:h2" }
 lombok = { module = "org.projectlombok:lombok" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }

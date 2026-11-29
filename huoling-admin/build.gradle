@@ -15,7 +15,7 @@ dependencies {
     implementation project(':huoling-modules:huoling-fin')
     implementation project(':huoling-modules:huoling-ai')
     implementation project(':huoling-modules:huoling-ecom')
-    runtimeOnly libs.mysql.connector
+    runtimeOnly libs.postgresql
 
     testImplementation libs.spring.boot.starter.webmvc.test
     testImplementation libs.spring.boot.starter.security.test

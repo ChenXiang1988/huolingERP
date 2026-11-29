@@ -26,7 +26,7 @@
     </select>
 
     <select id="selectSummary" resultType="map">
-        SELECT YEAR(f.fee_date) * 100 + MONTH(f.fee_date) AS "period", f.fee_type AS "feeType",
+        SELECT EXTRACT(YEAR FROM f.fee_date) * 100 + EXTRACT(MONTH FROM f.fee_date) AS "period", f.fee_type AS "feeType",
                SUM(COALESCE(f.amount_base, 0)) AS "amount", COUNT(*) AS "cnt"
         FROM ecom_owh_fee f
         <where>
@@ -34,7 +34,7 @@
             <if test="begin != null">AND f.fee_date &gt;= #{begin}</if>
             <if test="end != null">AND f.fee_date &lt;= #{end}</if>
         </where>
-        GROUP BY YEAR(f.fee_date) * 100 + MONTH(f.fee_date), f.fee_type
+        GROUP BY EXTRACT(YEAR FROM f.fee_date) * 100 + EXTRACT(MONTH FROM f.fee_date), f.fee_type
         ORDER BY 1
     </select>
 
