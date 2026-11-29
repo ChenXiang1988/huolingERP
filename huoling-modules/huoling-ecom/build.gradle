@@ -1,0 +1,13 @@
+plugins {
+    id 'huoling.java-conventions'
+}
+
+description = '跨境电商：平台店铺、在线商品、平台订单、头程货件、物流渠道、平台结算、广告、退货退款、补货建议与利润分析'
+
+dependencies {
+    api project(':huoling-modules:huoling-fin')
+    api project(':huoling-modules:huoling-scm')
+    api project(':huoling-modules:huoling-wms')
+    // 批量打印面单：合并物流商返回的 PDF
+    implementation libs.openpdf
+}
