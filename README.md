@@ -26,7 +26,6 @@
   <a href="#功能总览"><b>功能总览</b></a> ·
   <a href="docs/development.md"><b>开发文档</b></a> ·
   <a href="#快速开始"><b>快速开始</b></a> ·
-  <a href="#联系方式"><b>联系我们</b></a> ·
   <a href="#english"><b>English</b></a>
 </p>
 
@@ -77,16 +76,12 @@ flowchart LR
 - **数据在自己手里**：私有化部署在自己的服务器或云主机上，店铺授权、订单、利润等经营数据不经过任何第三方
 - **业财一体，不只是订单工具**：底层是一套完整 ERP，平台订单、采购、调拨都生成真实的库存流水、成本和会计凭证，利润和财务报表口径一致，不需要再导出到另一套财务软件
 - **AI 与自动化**：AI 问数直接问「上个月哪个店铺利润最高」「哪些 SKU 要紧急补货」；AI 写 Listing 并检查违禁词，草拟买家消息和评价回复；自动化规则把重复操作交给系统
-- **可以拿来做 SaaS**：内置多租户、租户套餐和行业模板，服务商可以直接为多家卖家提供在线服务
+- **多租户能力**：内置多租户、租户套餐和行业模板，用于练习 SaaS 形态的系统设计
 - **方便二次开发**：Spring Boot 4 + Vue 3，模块单向依赖，新增平台只需实现一个连接器接口；自带完整演示数据、用户手册和开发文档
 
-### 适合谁用
+### 项目定位
 
-- **中小跨境卖家**：用一台服务器部署，集中管理全部店铺和订单，省下每月的 ERP 订阅费
-- **品牌卖家与工贸一体企业**：需要业财一体、审批流、精细化利润和按店铺的权限管理
-- **软件服务商与开发者**：以本项目为基础，为客户做部署实施、定制开发或 SaaS 运营
-
-> 如果这个项目对你有帮助，请点一下右上角的 **Star**，这是对我们最大的鼓励！
+本项目是作者个人练习作品，覆盖跨境 ERP 的核心业务场景，用于个人学习、开发与验证，不面向第三方提供使用授权。
 
 ## 功能总览
 
@@ -209,23 +204,13 @@ huoling-ecom
 | 快速开始 | [README.md#快速开始](#快速开始) |
 | 开发文档 | [docs/development.md](docs/development.md) |
 
-## 授权说明
+## 使用说明
 
-授权方式尚未确定，使用前请联系作者确认。
+本项目为作者个人练习作品，仅供作者本人学习和练习使用。不授权任何第三方使用、复制、修改或分发本项目及其任何部分。
 
 ## 致谢
 
 感谢 Spring Boot、MyBatis-Plus、Flowable、JasperReports、Vue、Ant Design Vue、ECharts、uni-app 等开源项目。
-
-## 联系方式
-
-商务合作、定制开发、部署实施或使用中遇到问题，欢迎联系：
-
-- 电话：17701123202
-- 微信：BG7LIF
-- 邮箱：zmissu@163.com
-
-也欢迎在 [Issues](https://github.com/ChenXiang1988/huolingERP/issues) 中反馈问题和建议，或提交 Pull Request 一起完善。如果觉得货灵ERP 不错，请点一个 **Star**，也欢迎推荐给身边做跨境电商的朋友。
 
 ## English
 
@@ -246,9 +231,7 @@ Connectors are implemented from the platforms' public documentation and tested a
 
 **Documentation**: [repository](https://github.com/ChenXiang1988/huolingERP) · [developer docs](docs/development.md) (in Chinese).
 
-**License**: To be determined. Please contact the author before use or redistribution.
-
-Contact: zmissu@163.com
+**Usage**: This is the author's personal practice project. No permission is granted to any third party to use, copy, modify, or distribute this project or any part of it.
 
 ---
 
