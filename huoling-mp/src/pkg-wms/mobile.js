@@ -4,7 +4,7 @@ import { vibrate } from '@/composables/useAction'
 import { materialByBarcode, suggestPutaway } from '@/api/wms'
 
 /**
- * 扫码作业的公共逻辑（与 Web 端 components/mobile/mobile.js、components/wms/wms.js 一致）
+ * 扫码作业的公共逻辑（与 Web 端 components/wms/wms.js 一致）
  */
 
 /**

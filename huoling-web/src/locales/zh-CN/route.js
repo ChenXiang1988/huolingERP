@@ -6,6 +6,5 @@ export default {
   profile: '个人中心',
   messages: '我的消息',
   notices: '全部公告',
-  mobile: '移动作业',
   notFound: '页面不存在'
 }
