@@ -8,7 +8,7 @@ import { t as $t } from '@/locales'
  * 条码标签：物料、库位。标签模板（尺寸、条码类型、显示的字段）在「打印模板」中维护，按模板标识保存（label.*）。
  *
  * 模板配置：{ width, height（mm）, codeType: 'CODE128' | 'QR', showText, fontSize, fields: [{ key, alias, hidden }] }
- * 条码内容：物料为条码（没有时为编码），库位为库位编码；移动作业页面扫码时按这些内容识别
+ * 条码内容：物料为条码（没有时为编码），库位为库位编码；小程序扫码作业按这些内容识别
  */
 export const LABEL_TYPES = [
   {

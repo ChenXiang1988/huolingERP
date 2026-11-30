@@ -5,6 +5,5 @@ export default {
   profile: 'My Profile',
   messages: 'My Messages',
   notices: 'All Notices',
-  mobile: 'Mobile Operations',
   notFound: 'Page Not Found'
 }

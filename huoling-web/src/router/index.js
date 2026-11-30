@@ -9,9 +9,6 @@ import BasicLayout from '@/layout/BasicLayout.vue'
 
 import { MenuType } from '@/constants/enums'
 export const LAYOUT_NAME = 'Layout'
-/** 移动作业（手机 / PDA）：模块路由 /m 下的页面不使用后台布局，在全屏的移动端布局中显示 */
-export const MOBILE_NAME = 'Mobile'
-export const MOBILE_PATH = '/m'
 
 const constantRoutes = [
   {
@@ -66,14 +63,6 @@ const constantRoutes = [
     ]
   }
 ]
-
-constantRoutes.push({
-  path: MOBILE_PATH,
-  name: MOBILE_NAME,
-  component: () => import('@/layout/MobileLayout.vue'),
-  meta: { title: t('route.mobile') },
-  children: [{ path: '', name: 'MobileHome', component: () => import('@/views/mobile/home.vue'), meta: { title: t('route.mobile') } }]
-})
 
 const router = createRouter({
   history: createWebHistory(),
@@ -133,8 +122,7 @@ router.beforeEach(async (to) => {
   }
   try {
     await userStore.loadUser()
-    menusToRoutes(userStore.menus).forEach((route) =>
-      router.addRoute(route.path.startsWith(`${MOBILE_PATH}/`) ? MOBILE_NAME : LAYOUT_NAME, route))
+    menusToRoutes(userStore.menus).forEach((route) => router.addRoute(LAYOUT_NAME, route))
     router.addRoute(LAYOUT_NAME, {
       path: '/:pathMatch(.*)*',
       name: 'NotFound',
