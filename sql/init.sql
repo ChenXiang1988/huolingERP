@@ -6227,7 +6227,7 @@ INSERT INTO sys_role (id, name, code, sort, data_scope, status, remark, create_t
 (3, '总经理', 'gm', 3, 1, 1, '查看全部业务、报表与电商利润分析，审核关闭订单、头程货件', NOW(), NOW()),
 (4, '采购员', 'purchaser', 4, 3, 1, '采购订单与收退货、供应商与供货价格、补货建议，可查看库存和物料', NOW(), NOW()),
 (5, '电商运营', 'ecom', 5, 4, 1, '店铺与在线商品、平台订单出库发货、退货退款、头程货件、平台结算与广告、补货建议，可查看库存与物料，数据范围为本部门及以下', NOW(), NOW()),
-(6, '仓库管理员', 'warehouse', 6, 1, 1, '出入库、调拨、盘点、批次序列号、库存冻结，采购收货、平台订单出库、头程货件发运与签收，手机 / PDA 扫码作业', NOW(), NOW()),
+(6, '仓库管理员', 'warehouse', 6, 1, 1, '出入库、调拨、盘点、批次序列号、库存冻结，采购收货、平台订单出库、头程货件发运与签收，手机扫码作业（微信小程序）', NOW(), NOW()),
 (9, '会计', 'accountant', 9, 1, 1, '财务全部功能：凭证、往来、资产、成本、预算、结账，可查看采购单据与平台结算', NOW(), NOW()),
 (10, '出纳', 'cashier', 10, 1, 1, '收付款、预收预付、银行对账、报销和借款付款，可查看账簿和往来', NOW(), NOW());
 INSERT INTO sys_role_menu (role_id, menu_id) VALUES
@@ -6429,15 +6429,6 @@ INSERT INTO sys_dict_data (dict_type, dict_label, dict_value, tag_color, sort, s
 ('wms_location_type', '收货暂存', 'RECEIVE', 'cyan', 3, 1, NOW(), NOW()),
 ('wms_location_type', '发货暂存', 'SHIP', 'purple', 4, 1, NOW(), NOW()),
 ('wms_location_type', '不良品位', 'DEFECT', 'red', 5, 1, NOW(), NOW());
-
--- 移动作业（手机 / PDA）：独立的移动端布局，页面权限沿用对应的业务操作权限
-INSERT INTO sys_menu (id, parent_id, name, type, path, component, perms, icon, sort, visible, status, create_time, update_time) VALUES
-(15, 0, '移动作业', 'M', '/m', NULL, NULL, 'MobileOutlined', 15, 1, 1, NOW(), NOW()),
-(330, 15, '扫码收货', 'C', 'receive', 'mobile/receive/index', 'scm:purchaseIn:add', 'ScanOutlined', 1, 1, 1, NOW(), NOW()),
-(331, 15, '上架', 'C', 'putaway', 'mobile/putaway/index', 'wms:transfer:add', 'VerticalAlignTopOutlined', 2, 1, 1, NOW(), NOW()),
-(333, 15, '盘点', 'C', 'check', 'mobile/check/index', 'wms:check:edit', 'AuditOutlined', 4, 1, 1, NOW(), NOW());
-INSERT INTO sys_role_menu (role_id, menu_id) VALUES
-(6, 15), (6, 330), (6, 331), (6, 333);
 
 -- 存货计价方法
 INSERT INTO sys_dict_type (id, name, type, status, remark, create_time, update_time) VALUES

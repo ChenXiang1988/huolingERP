@@ -1,4 +1,4 @@
-/** 工作台入口（见 index.js）：扫码作业与查询，权限与 Web 端移动作业、对应接口一致 */
+/** 工作台入口（见 index.js）：扫码作业与查询，权限与对应接口一致 */
 export default [
   {
     // 快速开单：销售出库直接开单（不引用订单），参数关闭时不显示
@@ -56,7 +56,7 @@ export default [
     color: '#1677ff',
     url: '/pkg-wms/receive/index',
     perm: 'scm:purchaseIn:add',
-    links: ['/m/receive', '/scm/purchase-in']
+    links: ['/scm/purchase-in']
   },
   {
     key: 'wms-putaway',
@@ -64,8 +64,7 @@ export default [
     title: 'wms.entry.putaway',
     color: '#722ed1',
     url: '/pkg-wms/putaway/index',
-    perm: 'wms:transfer:add',
-    links: ['/m/putaway']
+    perm: 'wms:transfer:add'
   },
   {
     key: 'wms-check',
@@ -74,6 +73,6 @@ export default [
     color: '#52c41a',
     url: '/pkg-wms/check/index',
     perm: 'wms:check:edit',
-    links: ['/m/check', '/wms/check']
+    links: ['/wms/check']
   }
 ]

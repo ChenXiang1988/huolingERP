@@ -149,7 +149,6 @@ export default {
   5: 'Supply Chain', // 供应链
   7: 'Finance', // 财务管理
   13: 'Supplier Portal', // 供应商门户
-  15: 'Mobile', // 移动作业
   16: 'AI', // 智能
   100: 'Users', // 用户管理
   101: 'Roles', // 角色管理
@@ -243,10 +242,7 @@ export default {
   313: 'Sales Rebates', // 销售返利
   314: 'Channel Inventory', // 渠道库存
   315: 'Wave Picking', // 波次拣货
-  330: 'Scan to Receive', // 扫码收货
-  331: 'Put-away', // 上架
   332: 'Picking', // 拣货
-  333: 'Stock Count', // 盘点
   340: 'Voucher Account Settings', // 凭证科目设置
   341: 'Cashier', // 出纳管理
   342: 'Variant Attributes', // 规格属性
