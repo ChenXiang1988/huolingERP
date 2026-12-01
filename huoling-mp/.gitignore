@@ -5,3 +5,8 @@ unpackage/
 .env.local
 .env.*.local
 .vite/
+
+# 安卓签名证书（勿提交）
+*.jks
+*.keystore
+keystore.properties

@@ -57,3 +57,34 @@ npm run i18n:check         # 多语言检查
 - 通用组件 `components/l-*`（easycom 自动引入）：`l-card`、`l-cell`、`l-field`、`l-tag`、`l-empty`、`l-load-more`、`l-segmented`、`l-scan-input`；组合函数 `usePaged`（下拉刷新 + 触底加载）、`runAction`（确认 → 调接口 → 提示 → 回调）、`useTitle`（按语言设置标题）、`scanCode` / `vibrate`。
 - 多语言：小程序不能运行 vue-i18n 的消息编译，用 `src/locales/index.js` 中的最小实现（`t('a.b', { n })`）；代码中不写中文；字典英文译文、后端枚举常量与 Web 端共用（`@web/locales/en-US/dict.js`、`@web/constants/enums`）。`pages.json` 只能写中文，页面标题和底部导航运行时按语言设置。
 - 小程序中没有 DOM、`window`、`localStorage`，用 `uni.*` API；平台差异用条件编译（`#ifdef MP-WEIXIN`）。
+
+## 安卓端（离线打包）
+
+同一套代码可编出安卓 App（`app` 平台），装到 PDA / 手机上做仓库扫码作业。当前只支持摄像头扫码；单据打印、微信登录、微信订阅消息、语音输入在 App 端不可用（打印入口不出现，登录用账号密码）。
+
+环境：JDK 17/21、Android SDK（compileSdk 36、build-tools 36.0.0），Gradle 8.14.3 + AGP 8.12.0（HBuilderX 4.81 起的适配要求，`android/` 里已按此配好）。
+
+**已经配好、不用每次重做：**
+
+- 应用编号 `__UNI__F1BD439` 与包名 `com.huoling.erp`，分别写在 `src/manifest.json` 的 `appid` 和 `app-plus.distribute.android.packagename`。改包名或换签名证书都要重新申请 Appkey。
+- 离线打包 Appkey 写在 `android/app/src/main/AndroidManifest.xml` 的 `dcloud_appkey`，与 appid、包名、证书 SHA-1 三者绑定，任一项不一致会提示「未配置AppKey或配置错误」。
+- 正式签名证书 `huoling-release.jks` 在 `huoling-mp` 下，密码写在 `android/local.properties` 的 `storeFile` / `storePassword` / `keyAlias` / `keyPassword`，两个文件都不入库。正式包固定用它签名，换证书等于换了一个应用，不能随意替换。
+- 运行时配置 `android/app/src/main/assets/data/dcloud_control.xml` 与 `assets/dcloud_control.xml` 写的是同一个 appid（运行时读 `data/` 那份，根目录那份保持同步）。
+- `targetSdkVersion` 33：低于 33 时 `lintVitalRelease` 会以 `ExpiredTargetSdkVersion` 直接失败，DCloud 5.34 官方示例同为 33。
+
+每次出包：
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+npm run build:app
+DCLOUD_SDK=/path/to/离线SDK bash scripts/sync-android.sh
+cd android && ./gradlew assembleRelease
+```
+
+产物 `android/app/build/outputs/apk/release/app-release.apk`。`sync-android.sh` 只拷必需的 6 个 aar（SDK 里全部 123 个都拷会触发重复类），并负责把 `dist/build/app` 放进 `assets/apps/<appid>/www`、写两处 `dcloud_control.xml`。
+
+两个容易踩的：
+
+- **编译器与 SDK 版本要一致**。`npm run build:app` 会打印 `Compiler version`，当前项目锁在 5.26，离线 SDK 是 5.34，不一致的典型表现是启动白屏。白屏时先跑 `npx @dcloudio/uvm@latest` 把编译器升到与 SDK 对应，再重新出包。
+- **`./gradlew` 首次会卡在下载**。wrapper 指向官方源，要下 100 MB 以上，网络慢时长时间无输出。可以改用本机已解压的 Gradle 直接跑 `gradle assembleRelease`，或把 `android/gradle/wrapper/gradle-wrapper.properties` 的 `distributionUrl` 换成镜像 `https://mirrors.cloud.tencent.com/gradle/gradle-8.14.3-bin.zip`。
