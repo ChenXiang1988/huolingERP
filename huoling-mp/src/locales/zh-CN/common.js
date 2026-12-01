@@ -77,7 +77,8 @@ export default {
     platformTenant: '默认',
     back: '返回',
     agreement: '登录即表示同意由所在企业管理你的账号与数据',
-    h5Tip: '浏览器调试：直接使用账号密码登录'
+    h5Tip: '浏览器调试：直接使用账号密码登录',
+    appTip: '请使用账号密码登录'
   },
   mine: {
     shortcuts: '常用',

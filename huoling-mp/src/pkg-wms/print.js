@@ -217,7 +217,7 @@ function openPdf(buffer, fileName) {
   window.open(URL.createObjectURL(new Blob([buffer], { type: 'application/pdf' })))
   return Promise.resolve()
   // #endif
-  // #ifndef H5
+  // #ifdef MP-WEIXIN
   return new Promise((resolve, reject) => {
     const path = `${wx.env.USER_DATA_PATH}/${fileName.replace(/[\\/:*?"<>|\s]+/g, '_')}.pdf`
     uni.getFileSystemManager().writeFile({
@@ -252,9 +252,19 @@ export async function printTradeDoc(kind, id) {
   }
 }
 
+/** App 端暂不支持单据打印：PDF 生成后依赖小程序的文件接口与系统打开，PDA 现场打印后续再做 */
+export function printSupported() {
+  // #ifdef APP-PLUS
+  return false
+  // #endif
+  // #ifndef APP-PLUS
+  return true
+  // #endif
+}
+
 /** 保存 / 审核成功后询问是否打印（没有查看单据的权限时不询问） */
 export function askPrint(kind, id) {
-  if (!id || !canPrint(kind)) return
+  if (!printSupported() || !id || !canPrint(kind)) return
   uni.showModal({
     title: t('common.tip'),
     content: t('trade.print.ask'),

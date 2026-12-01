@@ -75,6 +75,8 @@ jobs:
         run: npm run i18n:check
       - name: 构建
         run: npm run build:mp-weixin
+      - name: 构建 App 资源（验证安卓端可编译）
+        run: npm run build:app
 
   docker:
     name: Docker 镜像

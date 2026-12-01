@@ -17,7 +17,7 @@
 
     <!-- 账号密码：微信未绑定时绑定；H5 调试时直接登录 -->
     <view v-else-if="mode === 'form'" class="login__panel">
-      <view class="login__tip">{{ wechat ? t('common.login.bindTip') : t('common.login.h5Tip') }}</view>
+      <view class="login__tip">{{ wechat ? t('common.login.bindTip') : isApp ? t('common.login.appTip') : t('common.login.h5Tip') }}</view>
       <view v-if="tenantEnabled" class="login__input">
         <input v-model="form.tenantName" :placeholder="t('common.login.tenantPh')" placeholder-class="l-placeholder" />
       </view>
@@ -59,10 +59,15 @@ import { requestSubscribe } from '@/utils/subscribe'
 const { t } = useI18n()
 const TENANT_KEY = 'huoling_mp_tenant'
 
-/** 微信小程序中用微信登录；H5（浏览器调试）中没有 wx.login，直接用账号密码登录 */
+/** 微信小程序中用微信登录；H5（浏览器调试）与 App 没有 wx.login，直接用账号密码登录 */
 let wechat = false
 // #ifdef MP-WEIXIN
 wechat = true
+// #endif
+
+let isApp = false
+// #ifdef APP-PLUS
+isApp = true
 // #endif
 
 /** wechat 微信登录 / form 账号密码 / choose 选择租户 */

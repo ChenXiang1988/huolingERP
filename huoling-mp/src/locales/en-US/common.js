@@ -77,7 +77,8 @@ export default {
     platformTenant: 'Default',
     back: 'Back',
     agreement: 'By signing in, you agree that your company manages your account and data',
-    h5Tip: 'Browser debugging: sign in with account and password'
+    h5Tip: 'Browser debugging: sign in with account and password',
+    appTip: 'Sign in with your account and password'
   },
   mine: {
     shortcuts: 'Shortcuts',
