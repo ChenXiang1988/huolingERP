@@ -2,18 +2,19 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.huoling.erp.modules.scm.mapper.ScmPriceMemoryMapper">
 
-    <!-- 赋值顺序：先按原日期 / 原价判断价格和日期，再改判断所依据的列（PG 与 H2 都基于冲突行的原值求值，结果一致） -->
+    <!-- 赋值顺序：先按原日期 / 原价判断价格和日期，再改判断所依据的列（PG 与 H2 都基于冲突行的原值求值，结果一致）。
+         DO UPDATE 的 SET 里目标行与 excluded 行同时可见，列必须带表名限定，否则 PG 报 column reference is ambiguous -->
     <insert id="upsert">
         INSERT INTO scm_price_memory (kind, partner_id, material_id, last_date, last_price, min_date, min_price, max_date, max_price,
                                       create_time, update_time)
         VALUES (#{kind}, #{partnerId}, #{materialId}, #{date}, #{lastPrice}, #{date}, #{minPrice}, #{date}, #{maxPrice}, NOW(), NOW())
         ON CONFLICT ON CONSTRAINT uk_price_memory DO UPDATE SET
-            last_price = CASE WHEN #{date} &gt;= last_date THEN #{lastPrice} ELSE last_price END,
-            last_date = CASE WHEN #{date} &gt;= last_date THEN #{date} ELSE last_date END,
-            min_date = CASE WHEN #{minPrice} &lt; min_price THEN #{date} ELSE min_date END,
-            min_price = CASE WHEN #{minPrice} &lt; min_price THEN #{minPrice} ELSE min_price END,
-            max_date = CASE WHEN #{maxPrice} &gt; max_price THEN #{date} ELSE max_date END,
-            max_price = CASE WHEN #{maxPrice} &gt; max_price THEN #{maxPrice} ELSE max_price END,
+            last_price = CASE WHEN #{date} &gt;= scm_price_memory.last_date THEN #{lastPrice} ELSE scm_price_memory.last_price END,
+            last_date = CASE WHEN #{date} &gt;= scm_price_memory.last_date THEN #{date} ELSE scm_price_memory.last_date END,
+            min_date = CASE WHEN #{minPrice} &lt; scm_price_memory.min_price THEN #{date} ELSE scm_price_memory.min_date END,
+            min_price = CASE WHEN #{minPrice} &lt; scm_price_memory.min_price THEN #{minPrice} ELSE scm_price_memory.min_price END,
+            max_date = CASE WHEN #{maxPrice} &gt; scm_price_memory.max_price THEN #{date} ELSE scm_price_memory.max_date END,
+            max_price = CASE WHEN #{maxPrice} &gt; scm_price_memory.max_price THEN #{maxPrice} ELSE scm_price_memory.max_price END,
             update_time = NOW()
     </insert>
 
