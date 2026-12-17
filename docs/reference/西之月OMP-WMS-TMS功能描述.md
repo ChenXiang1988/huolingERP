@@ -60,7 +60,7 @@ OMP 与 WMS 使用 Ant Design Vue 组件体系，TMS 使用 Vben 框架（菜单
 
 截图引用示例：
 
-![OMP 首页](images/uat/omp-home.png)
+![OMP 首页](../images/uat/omp-home.png)
 
 ---
 
@@ -569,16 +569,16 @@ WMS 出库是一条分工明确的作业流水线。皓物仓各工序真实单�
 
 截图索引（皓物仓）：
 
-- `images/uat/wms-home.png`：首页看板与待办。
-- `images/uat/wms-delivery-order.png`：发货订单列表与状态页签。
-- `images/uat/wms-inbound-order.png`：入库单列表。
-- `images/uat/wms-pick-delivery.png`：拣货管理列表。
-- `images/uat/wms-pick-claim-confirm.png`：领取确认弹窗。
-- `images/uat/wms-pick-operation.png`：拣货作业抽屉与必填校验现场。
-- `images/uat/wms-pick-completed.png`：提交后状态变为「拣货完成」。
-- `images/uat/wms-arrival-created.png`：新建到货通知草稿后列表出现新单据。
-- `images/uat/wms-arrival-detail.png`：新建到货通知草稿详情。
-- `images/uat/wms-product-inventory.png`：产品库存。
+- `../images/uat/wms-home.png`：首页看板与待办。
+- `../images/uat/wms-delivery-order.png`：发货订单列表与状态页签。
+- `../images/uat/wms-inbound-order.png`：入库单列表。
+- `../images/uat/wms-pick-delivery.png`：拣货管理列表。
+- `../images/uat/wms-pick-claim-confirm.png`：领取确认弹窗。
+- `../images/uat/wms-pick-operation.png`：拣货作业抽屉与必填校验现场。
+- `../images/uat/wms-pick-completed.png`：提交后状态变为「拣货完成」。
+- `../images/uat/wms-arrival-created.png`：新建到货通知草稿后列表出现新单据。
+- `../images/uat/wms-arrival-detail.png`：新建到货通知草稿详情。
+- `../images/uat/wms-product-inventory.png`：产品库存。
 
 ---
 
@@ -923,20 +923,20 @@ OMP 报价方案把仓租费与操作费（入库/出库）绑定到仓库，作
 
 | 文件 | 说明 |
 | --- | --- |
-| `images/uat/omp-home.png` | OMP 首页看板 |
-| `images/uat/omp-order-list.png` | OMP 订单列表（默认筛选下为空） |
-| `images/uat/omp-order-list-data.png` | OMP 订单列表（放宽日期后真实数据） |
-| `images/uat/omp-order-detail.png` | OMP 订单详情 |
-| `images/uat/omp-transfer-list.png` | OMP 调拨单列表 |
-| `images/uat/wms-home.png` | WMS 首页看板（皓物仓） |
-| `images/uat/wms-delivery-order.png` | WMS 发货订单列表（皓物仓） |
-| `images/uat/wms-inbound-order.png` | WMS 入库单列表（皓物仓） |
-| `images/uat/wms-pick-delivery.png` | WMS 拣货管理（皓物仓） |
-| `images/uat/wms-pick-claim-confirm.png` | 领取拣货任务确认弹窗 |
-| `images/uat/wms-pick-operation.png` | 拣货作业抽屉（SKU、应拣数量、库位） |
-| `images/uat/wms-pick-completed.png` | 提交后任务状态变为「拣货完成」 |
-| `images/uat/wms-arrival-created.png` | 新建到货通知草稿后列表出现新单据 |
-| `images/uat/wms-arrival-detail.png` | 新建到货通知草稿详情 |
-| `images/uat/wms-product-inventory.png` | WMS 产品库存（皓物仓） |
-| `images/uat/tms-firstmile-order.png` | TMS 头程订单管理 |
-| `images/uat/tms-quotation-list.png` | TMS 报价方案列表 |
+| `../images/uat/omp-home.png` | OMP 首页看板 |
+| `../images/uat/omp-order-list.png` | OMP 订单列表（默认筛选下为空） |
+| `../images/uat/omp-order-list-data.png` | OMP 订单列表（放宽日期后真实数据） |
+| `../images/uat/omp-order-detail.png` | OMP 订单详情 |
+| `../images/uat/omp-transfer-list.png` | OMP 调拨单列表 |
+| `../images/uat/wms-home.png` | WMS 首页看板（皓物仓） |
+| `../images/uat/wms-delivery-order.png` | WMS 发货订单列表（皓物仓） |
+| `../images/uat/wms-inbound-order.png` | WMS 入库单列表（皓物仓） |
+| `../images/uat/wms-pick-delivery.png` | WMS 拣货管理（皓物仓） |
+| `../images/uat/wms-pick-claim-confirm.png` | 领取拣货任务确认弹窗 |
+| `../images/uat/wms-pick-operation.png` | 拣货作业抽屉（SKU、应拣数量、库位） |
+| `../images/uat/wms-pick-completed.png` | 提交后任务状态变为「拣货完成」 |
+| `../images/uat/wms-arrival-created.png` | 新建到货通知草稿后列表出现新单据 |
+| `../images/uat/wms-arrival-detail.png` | 新建到货通知草稿详情 |
+| `../images/uat/wms-product-inventory.png` | WMS 产品库存（皓物仓） |
+| `../images/uat/tms-firstmile-order.png` | TMS 头程订单管理 |
+| `../images/uat/tms-quotation-list.png` | TMS 报价方案列表 |

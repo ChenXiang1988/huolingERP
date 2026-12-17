@@ -2,7 +2,7 @@
 
 > 目的：把“要改什么”落到具体文件，并给出最小验证闭环。  
 > 前提：当前仓库没有自动化测试，且 `bootTestRun` 的 H2 路线不可用；验证命令以 [01-baseline.md](01-baseline.md) 为准。  
-> 详细规范请优先查 `docs/development.md`（尤其是「权限模型」「SaaS 多租户」「数据权限」「数据访问规范」「单据开发的公共组件」「新增一个业务模块」）。
+> 详细规范请优先查 `docs/reference/development.md`（尤其是「权限模型」「SaaS 多租户」「数据权限」「数据访问规范」「单据开发的公共组件」「新增一个业务模块」）。
 
 ## 0. 每次改动前的准备
 
@@ -51,7 +51,7 @@
 
 ## 4. 新增业务表或跨模块功能
 
-- 新业务模块的完整脚手架步骤见 `docs/development.md` 的「新增一个业务模块」（约 1303–1333 行）：`settings.gradle`、模块 `build.gradle`（应用 `huoling.java-conventions` 并声明项目依赖）、`huoling-admin/build.gradle` 引入、`controller/service/mapper/entity/dto`、mapper XML、前端 api/views、菜单权限。
+- 新业务模块的完整脚手架步骤见 `docs/reference/development.md` 的「新增一个业务模块」（约 1303–1333 行）：`settings.gradle`、模块 `build.gradle`（应用 `huoling.java-conventions` 并声明项目依赖）、`huoling-admin/build.gradle` 引入、`controller/service/mapper/entity/dto`、mapper XML、前端 api/views、菜单权限。
 - 新表必须考虑：
   - `tenant_id BIGINT NOT NULL DEFAULT 1`（SaaS 业务表）及含租户的唯一约束；
   - `dept_id` / `create_by`（若需要按部门/本人数据权限隔离）；
@@ -65,7 +65,7 @@
 
 ## 5. 接入审批流或改单据状态
 
-- 不要自己直接操作 Flowable 表或重复实现审批回归。先读 `docs/development.md`「工作流」「单据开发的公共组件」。
+- 不要自己直接操作 Flowable 表或重复实现审批回归。先读 `docs/reference/development.md`「工作流」「单据开发的公共组件」。
 - 常用组件：`framework/workflow/ApprovalFlow`、`ApprovalSupport`（提交/开始/撤回/结果监听），`framework/data/StatusTransitions`（带原状态条件的更新，防并发覆盖），`DetailLines`（明细行整体替换），`BizPeriodGuard`（期间锁，财务相关）。
 - 流程定义由业务人员在流程中心设计并发布；Flowable 启动时自动创建/升级 `ACT_*` 表。
 - 验证重点：未发布流程时的直接通过路径、提交/撤回/驳回/撤销、状态冲突、并发与审计记录。

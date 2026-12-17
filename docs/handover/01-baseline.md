@@ -70,7 +70,7 @@ $env:HUOLING_ECOM_DEMO_DATA = 'false'
 
 ## 3. 文档中的 H2 路线：当前失败
 
-`README.md`、`AGENTS.md`、`docs/development.md` 和 `huoling-admin/build.gradle` 都声称 `./gradlew bootTestRun` 使用 H2 内存库和内存缓存，但当前检出实际：
+`README.md`、`AGENTS.md`、`docs/reference/development.md` 和 `huoling-admin/build.gradle` 都声称 `./gradlew bootTestRun` 使用 H2 内存库和内存缓存，但当前检出实际：
 
 - 执行 `.\gradlew.bat bootTestRun --console=plain` 时激活的是 `dev` profile；
 - 启动走到 Hikari/Flowable 初始化时连接 `localhost:5432` 被拒绝，任务失败（退出码 1，约 11 秒）；
@@ -84,7 +84,7 @@ $env:HUOLING_ECOM_DEMO_DATA = 'false'
 
 - 仓库没有任何 `src/test` 目录或 `*Test.java` 文件，`git ls-files` 也查不到测试文件；
 - `.\gradlew.bat test --continue --console=plain` 显示 `BUILD SUCCESSFUL`（16 秒），但全仓找不到 `TEST-*.xml` 报告，多个模块显示 `NO-SOURCE`；
-- `docs/development.md` 提到的 `EcomTests`、`EcomProfitFinanceTests`、`AiDemoContracts`、`ForecastEngineTest` 等测试文件/目录在当前检出中不存在；文档中“测试 …”的表述大多已经过时或对应未纳入当前仓库的代码；
+- `docs/reference/development.md` 提到的 `EcomTests`、`EcomProfitFinanceTests`、`AiDemoContracts`、`ForecastEngineTest` 等测试文件/目录在当前检出中不存在；文档中“测试 …”的表述大多已经过时或对应未纳入当前仓库的代码；
 - `huoling-framework` 有一个 `compileTestJava` 执行记录，但没有测试源码目录和测试结果，不能据此认为有测试通过。
 
 因此：**不要用 `gradlew test` 的绿色结果证明改动正确。** 当前最可靠的验证是编译 + 启动 + 手工调用接口 + 前端构建；若要做重要业务改动，建议先决定是否补齐测试基础设施。

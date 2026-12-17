@@ -14,7 +14,7 @@
 
 ## 2. 模块职责与代码量
 
-| 模块 | Java 文件 | 职责（结合源码包与 docs/development.md） |
+| 模块 | Java 文件 | 职责（结合源码包与 docs/reference/development.md） |
 | --- | ---: | --- |
 | `huoling-common` | 16 | 通用层：`R`、`PageResult`、`BaseEntity`、`TreeEntity`、异常、工具类、`Create`/`Update` 校验分组 |
 | `huoling-framework` | 128 | 安全与 JWT、会话、权限、数据权限、多租户、缓存、日志、上传、定时任务、工作流/组织/财务等跨模块接口 |
@@ -105,7 +105,7 @@ Vue 页面 (views)
 
 - `@DataPermission(table = "...", deptColumn = "dept_id", userColumn = "create_by")` 标在查询 Service 方法上，MyBatis-Plus 拦截器为对应表追加部门/本人范围条件；目前源码约 28 处。
 - AOP 是 Spring AOP，同类内部方法互调不会生效；局部场景用 `DataPermissionContext.execute(rule, supplier)`。
-- 只建议标注查询；写操作中的唯一性校验不要受数据权限影响。电商另有按店铺授权的行级过滤 `RowFilterInterceptor`（详见 docs/development.md「数据权限」）。
+- 只建议标注查询；写操作中的唯一性校验不要受数据权限影响。电商另有按店铺授权的行级过滤 `RowFilterInterceptor`（详见 docs/reference/development.md「数据权限」）。
 
 ### 5.4 日志与其他基础设施
 
@@ -132,7 +132,7 @@ Vue 页面 (views)
 - 路由：`src/router/index.js` 固定登录/回调/首页/个人中心等，业务路由全部动态来自 `/auth/menus`。
 - 状态：Pinia，`src/store/user.js`、`app.js`、`dict.js`、`config.js`。
 - 请求：`src/utils/request.js` 已统一处理 token、`Accept-Language`、`R` 解包、401 跳登录、错误提示、Blob 下载。
-- 样式约定：列表页根元素 `table-page`、表格卡片 `table-card`，组合式组件和列宽规则见 `docs/development.md` 的「新增一个业务模块」小节（约 1303–1333 行）。
+- 样式约定：列表页根元素 `table-page`、表格卡片 `table-card`，组合式组件和列宽规则见 `docs/reference/development.md` 的「新增一个业务模块」小节（约 1303–1333 行）。
 
 ### 移动端（`huoling-mp`）
 
@@ -161,4 +161,4 @@ Vue 页面 (views)
 | 前端请求与路由 | `huoling-web/src/utils/request.js`、`huoling-web/src/router/index.js`、`src/directives/perm.js` |
 | 构建 / 启动 | `gradle/build-logic/.../huoling.java-conventions.gradle`、`huoling-admin/build.gradle` |
 
-> 现有 `docs/development.md` 在权限模型、多租户、数据权限和二次开发约定上写得很细，可以作为查规范的主文档；其中关于测试与 H2 的陈述需以 [01-baseline.md](01-baseline.md) 和 [04-risks.md](04-risks.md) 的实测结论为准。
+> 现有 `docs/reference/development.md` 在权限模型、多租户、数据权限和二次开发约定上写得很细，可以作为查规范的主文档；其中关于测试与 H2 的陈述需以 [01-baseline.md](01-baseline.md) 和 [04-risks.md](04-risks.md) 的实测结论为准。

@@ -31,14 +31,13 @@
 
 ## 快速开始
 
-需要 JDK 21 与 Node 20+：
+需要 JDK 21 与 Node 20+。后端依赖 PostgreSQL 16 与 Redis（当前检出没有可用的 H2 免数据库路径），完整本地验证口径见 [docs/handover/05-verification-policy.md](docs/handover/05-verification-policy.md)，最小门禁是 `./scripts/verify-local.ps1`。前端启动：
 
 ```bash
-./gradlew bootTestRun                          # 后端：H2 内存库 + 内存缓存
 cd huoling-web && npm install && npm run dev    # 前端：http://localhost:5173
 ```
 
-启动后自动生成演示数据（10 个平台店铺、40 个商品、近 120 天约 5000 张订单），登录租户填「泓湖软件」，账号 `admin` / `admin123`。
+用初始化脚本建库后会自动生成演示数据（10 个平台店铺、40 个商品、近 120 天约 5000 张订单），默认账号 `admin` / `admin123`。注意 [sql/init.sql](sql/init.sql) 含 `DROP TABLE`，只对空库或一次性本地库执行。
 
 Docker 一键部署：
 
@@ -67,7 +66,7 @@ docker              部署配置
 
 ## 文档
 
-架构说明与二次开发约定见 [docs/development.md](docs/development.md)。
+架构说明与二次开发约定见 [docs/reference/development.md](docs/reference/development.md)。
 
 ## 使用说明
 

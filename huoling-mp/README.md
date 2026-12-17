@@ -46,7 +46,7 @@ npm run i18n:check         # 多语言检查
 2. 同一个微信绑定了多个租户的账号（SaaS 模式）：选择租户（`/auth/miniapp/choose`）；
 3. 未绑定：输入账号密码（SaaS 模式还要填租户），校验与 Web 端登录相同（验证码、失败锁定、登录日志），成功后绑定当前微信（`/auth/miniapp/bind`）。
 
-**审批提醒**：后端配置订阅消息模板后（见 docs/development.md「小程序」），小程序启动时读取模板 ID（`/auth/miniapp/config`），在用户点击时申请授权（`utils/subscribe.js` 的 `requestSubscribe`，微信要求在点击事件中同步调用）：微信登录按钮、工作台待办、审批的提交、发起申请、「我的 - 审批提醒」。每次授权可推送一条，用户勾选「总是保持」后不再弹窗。
+**审批提醒**：后端配置订阅消息模板后（见 docs/reference/development.md「小程序」），小程序启动时读取模板 ID（`/auth/miniapp/config`），在用户点击时申请授权（`utils/subscribe.js` 的 `requestSubscribe`，微信要求在点击事件中同步调用）：微信登录按钮、工作台待办、审批的提交、发起申请、「我的 - 审批提醒」。每次授权可推送一条，用户勾选「总是保持」后不再弹窗。
 
 「使用其他账号登录」（`switchAccount`）不自动登录，用于绑定另一个账号；「我的 - 解除微信绑定」删除绑定。门户账号、停用账号不能登录。密码由管理员设置或已过期时，登录后先进入修改密码页。
 

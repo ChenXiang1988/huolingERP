@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * FBA 费率：仓储费费率（月度 / 超龄附加费）、配送费尺寸分段与重量段费率，按站点维护；内置美国、德国、英国、日本站（来源见 docs/development.md「FBA 运营 → 费率来源与维护」）
+ * FBA 费率：仓储费费率（月度 / 超龄附加费）、配送费尺寸分段与重量段费率，按站点维护；内置美国、德国、英国、日本站（来源见 docs/reference/development.md「FBA 运营 → 费率来源与维护」）
  */
 @Service
 @RequiredArgsConstructor

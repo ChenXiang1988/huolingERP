@@ -54,7 +54,6 @@ docker/.env
 /docs/video/
 
 ### 内部协作与上游资料 ###
-/.codebuddy/
-/CODEBUDDY.md
 /项目导读.md
-/docs/offline-manual/
+/docs/archive/offline-manual/
+/CLI配置说明.md

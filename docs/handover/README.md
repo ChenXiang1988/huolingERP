@@ -23,7 +23,7 @@
 | [03-change-playbook.md](03-change-playbook.md) | 接到具体改动时，按改动类型查需要碰哪些文件 |
 | [04-risks.md](04-risks.md) | 动手前看已知风险、文档与现实的差异、待确认问题 |
 | [05-verification-policy.md](05-verification-policy.md) | 已确定的后端验证方式、测试策略和验证命令 |
-| [../development.md](../development.md) | 现有详细开发文档，功能与约定描述很全，但有部分过时内容 |
+| [../reference/development.md](../reference/development.md) | 现有详细开发文档，功能与约定描述很全，但有部分过时内容 |
 
 ## 接手前必读
 
@@ -45,7 +45,7 @@
 
 1. 本文 → [01-baseline.md](01-baseline.md)（知道本机怎么跑、哪些已验证）
 2. [02-architecture.md](02-architecture.md)（建立模块和链路地图）
-3. `docs/development.md` 的「权限模型」「SaaS 多租户」「数据权限」「数据访问规范」「新增一个业务模块」等章节
+3. `docs/reference/development.md` 的「权限模型」「SaaS 多租户」「数据权限」「数据访问规范」「新增一个业务模块」等章节
 4. 遇到具体任务时查 [03-change-playbook.md](03-change-playbook.md) 并选择对应源码阅读
 
 ## 当前验证缺口
@@ -58,4 +58,4 @@
 
 ## 维护约定
 
-后续每次实际修改后，请同步更新相关手册；如果验证路径或“文档 vs 实际”的结论发生变化，更新 [01-baseline.md](01-baseline.md) 和 [04-risks.md](04-risks.md)。本目录是接手入口，详细功能说明仍维护在 `docs/development.md`。
+后续每次实际修改后，请同步更新相关手册；如果验证路径或“文档 vs 实际”的结论发生变化，更新 [01-baseline.md](01-baseline.md) 和 [04-risks.md](04-risks.md)。本目录是接手入口，详细功能说明仍维护在 `docs/reference/development.md`。

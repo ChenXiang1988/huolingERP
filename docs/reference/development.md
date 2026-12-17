@@ -1130,7 +1130,7 @@ const ai = useAiPrefill('supplier', (data) => drawer.openCreate(data), () => dra
 
 ## 小程序
 
-`huoling-mp` 是 uni-app（Vue 3）项目，编译为微信小程序，只放随时随地、操作轻、能用上手机能力（扫码、拨号、振动）的功能，接口与 Web 端共用。功能取舍、开发命令和前端约定见 [huoling-mp/README.md](../huoling-mp/README.md)。
+`huoling-mp` 是 uni-app（Vue 3）项目，编译为微信小程序，只放随时随地、操作轻、能用上手机能力（扫码、拨号、振动）的功能，接口与 Web 端共用。功能取舍、开发命令和前端约定见 [huoling-mp/README.md](../../huoling-mp/README.md)。
 
 | 功能区 | 页面 | 后端接口 | 入口权限 |
 | --- | --- | --- | --- |
