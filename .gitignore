@@ -58,3 +58,6 @@ docker/.env
 /项目导读.md
 /docs/archive/offline-manual/
 /CLI配置说明.md
+
+### 本地工具数据 ###
+/.memsearch/
