@@ -87,6 +87,17 @@ public class SysFlowIdentityProvider implements FlowIdentityProvider {
     }
 
     @Override
+    public List<Long> listUserIdsByNicknameKeyword(String nicknameKeyword) {
+        if (!StringUtils.hasText(nicknameKeyword)) {
+            return List.of();
+        }
+        return userMapper.selectList(Wrappers.<SysUser>lambdaQuery()
+                        .select(SysUser::getId)
+                        .apply("nickname LIKE CONCAT('%', {0}, '%')", nicknameKeyword))
+                .stream().map(SysUser::getId).toList();
+    }
+
+    @Override
     public PageResult<FlowUser> searchUsers(String keyword, long current, long size) {
         Page<SysUser> page = userMapper.selectPage(Page.of(current, size), Wrappers.<SysUser>lambdaQuery()
                 .select(SysUser::getId, SysUser::getUsername, SysUser::getNickname, SysUser::getDeptId,

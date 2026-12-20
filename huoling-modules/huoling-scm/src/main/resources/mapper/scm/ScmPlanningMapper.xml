@@ -27,13 +27,12 @@
                COALESCE(i.delivery_date, o.delivery_date) AS "deliveryDate",
                COALESCE((SELECT SUM(r.qty) FROM wms_reservation r WHERE r.source_type = 'SALES' AND r.source_item_id = i.id), 0) AS "reservedQty",
                COALESCE((SELECT SUM(s.qty - s.frozen_qty) FROM wms_stock s WHERE s.material_id = i.material_id), 0) AS "availableQty",
-               u.nickname AS "createByName"
+               o.create_by AS "createBy"
         FROM scm_order_item i
         JOIN scm_order o ON o.id = i.order_id
         JOIN wms_material m ON m.id = i.material_id
         LEFT JOIN scm_supplier sp ON o.kind = 'PURCHASE' AND sp.id = o.partner_id
         LEFT JOIN scm_customer cu ON o.kind = 'SALES' AND cu.id = o.partner_id
-        LEFT JOIN sys_user u ON u.id = o.create_by
         WHERE o.kind = #{kind}
           AND o.status IN ('APPROVED', 'PARTIAL')
           AND i.qty - i.done_qty + i.replenish_qty &gt; 0

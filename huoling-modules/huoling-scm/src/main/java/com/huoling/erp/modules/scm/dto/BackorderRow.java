@@ -32,5 +32,7 @@ public class BackorderRow {
     private BigDecimal reservedQty;
     /** 可用库存（不含冻结） */
     private BigDecimal availableQty;
+    /** 制单人 ID（服务端用于回填 createByName） */
+    private Long createBy;
     private String createByName;
 }

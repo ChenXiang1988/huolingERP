@@ -3,6 +3,7 @@ package com.huoling.erp.modules.scm.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.huoling.erp.common.result.PageResult;
 import com.huoling.erp.framework.security.datascope.DataPermission;
+import com.huoling.erp.framework.workflow.identity.FlowIdentityProvider;
 import com.huoling.erp.modules.scm.dto.AtpResult;
 import com.huoling.erp.modules.scm.dto.BackorderRow;
 import com.huoling.erp.modules.scm.mapper.ScmPlanningMapper;
@@ -34,6 +35,7 @@ public class ScmPlanningService {
     private final StockReservationService reservationService;
     private final WmsMaterialService materialService;
     private final List<AtpProvider> providers;
+    private final FlowIdentityProvider identityProvider;
 
     /**
      * 可承诺量：从空闲库存（可用 - 预留）出发，按日期累加采购在途、在制工单产出，扣减未预留的销售待发、工单待领料。
@@ -103,6 +105,12 @@ public class ScmPlanningService {
                                                Long partnerId) {
         Page<BackorderRow> page = Page.of(current, size);
         planningMapper.selectBackorders(page, kind, overdueOnly, keyword, partnerId, LocalDate.now());
+        List<Long> creatorIds = page.getRecords().stream().map(BackorderRow::getCreateBy)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (!creatorIds.isEmpty()) {
+            Map<Long, String> names = identityProvider.getUserNames(creatorIds);
+            page.getRecords().forEach(r -> r.setCreateByName(names.get(r.getCreateBy())));
+        }
         return PageResult.of(page);
     }
 

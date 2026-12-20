@@ -7,6 +7,7 @@ import com.huoling.erp.framework.data.StatusTransitions;
 import com.huoling.erp.framework.workflow.ApprovalFlow;
 import com.huoling.erp.framework.workflow.ApprovalSupport;
 import com.huoling.erp.framework.workflow.FlowFinishedEvent;
+import com.huoling.erp.framework.workflow.identity.FlowIdentityProvider;
 import com.huoling.erp.modules.scm.dto.OrderChangeRequest;
 import com.huoling.erp.modules.scm.entity.ScmOrder;
 import com.huoling.erp.modules.scm.entity.ScmOrderChange;
@@ -69,10 +70,17 @@ public class ScmOrderChangeService {
     private final DocNoService docNoService;
     private final ApprovalSupport approvalSupport;
     private final ScmTaxRates taxRates;
+    private final FlowIdentityProvider identityProvider;
 
     public List<ScmOrderChange> list(OrderKind kind, Long orderId) {
         orderService.getAccessible(kind, orderId);
         List<ScmOrderChange> list = changeMapper.selectByOrder(orderId);
+        List<Long> userIds = list.stream().map(ScmOrderChange::getCreateBy)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (!userIds.isEmpty()) {
+            Map<Long, String> names = identityProvider.getUserNames(userIds);
+            list.forEach(c -> c.setCreateByName(names.get(c.getCreateBy())));
+        }
         list.forEach(c -> c.setItems(changeMapper.selectItems(c.getId())));
         return list;
     }

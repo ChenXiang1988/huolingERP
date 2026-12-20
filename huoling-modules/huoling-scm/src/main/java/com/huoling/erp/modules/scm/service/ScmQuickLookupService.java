@@ -57,6 +57,7 @@ public class ScmQuickLookupService {
     private final WmsPriceLevelService priceLevelService;
     private final WmsStockQueryService stockQueryService;
     private final PermissionService permissionService;
+    private final com.huoling.erp.framework.workflow.identity.FlowIdentityProvider identityProvider;
 
     // ---------------------------------------------------------------- 价格权限
 
@@ -185,12 +186,38 @@ public class ScmQuickLookupService {
         Page<TradeLine> page = Page.of(current, size);
         boolean sales = kind == OrderKind.SALES;
         DataPermissionContext.execute(ScmConstants.TRADE_RULE, () -> pricingMapper.selectTradeLinePage(page, tradeKind(kind), sales, query));
+        List<TradeLine> pageRows = page.getRecords();
+        if (!pageRows.isEmpty()) {
+            List<Long> userIds = pageRows.stream()
+                    .flatMap(t -> java.util.stream.Stream.of(t.getCreateBy(), t.getPostBy()))
+                    .filter(java.util.Objects::nonNull).distinct().toList();
+            if (!userIds.isEmpty()) {
+                Map<Long, String> names = identityProvider.getUserNames(userIds);
+                pageRows.forEach(t -> {
+                    t.setCreateByName(names.get(t.getCreateBy()));
+                    t.setPostByName(names.get(t.getPostBy()));
+                });
+            }
+        }
         return PageResult.of(page);
     }
 
     private List<TradeLine> lines(OrderKind kind, TradeQuery q, LineOrder order, int limit) {
-        return DataPermissionContext.execute(ScmConstants.TRADE_RULE,
+        List<TradeLine> rows = DataPermissionContext.execute(ScmConstants.TRADE_RULE,
                 () -> pricingMapper.selectTradeLines(tradeKind(kind), kind == OrderKind.SALES, q, order, limit));
+        if (rows != null && !rows.isEmpty()) {
+            List<Long> userIds = rows.stream()
+                    .flatMap(t -> java.util.stream.Stream.of(t.getCreateBy(), t.getPostBy()))
+                    .filter(java.util.Objects::nonNull).distinct().toList();
+            if (!userIds.isEmpty()) {
+                Map<Long, String> names = identityProvider.getUserNames(userIds);
+                rows.forEach(t -> {
+                    t.setCreateByName(names.get(t.getCreateBy()));
+                    t.setPostByName(names.get(t.getPostBy()));
+                });
+            }
+        }
+        return rows;
     }
 
     private void checkKind(OrderKind kind) {
