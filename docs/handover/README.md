@@ -10,7 +10,7 @@
 - **前端基线可用。** `huoling-web` 的生产构建通过，开发服务器和 `/api` 代理也能正常访问。
 - **后端能在真实 PostgreSQL 上启动。** 用一次性 PostgreSQL 16（并验证了 Redis 7 缓存路径）启动 `bootRun`，登录和用户信息接口均通过。
 - **文档宣称的 H2 免库验证方式在当前检出中不可用。** 原 Gradle 的 `bootTestRun` 会以 `dev` 配置尝试连接本机 PostgreSQL 并失败，迁移到 Maven 后没有恢复该路线。H2 免库启动所需的 H2 数据源、schema 与测试资源配置仍不存在。
-- **已有最小自动化测试基线。** 2026-12-20 在 `huoling-admin/src/test` 下新增 `AuthIntegrationTests`：用 Testcontainers 一次性 PostgreSQL 16 + `sql/init.sql` 启动真实 Spring 上下文，覆盖 `/auth/config`、管理员登录、`/auth/info`、`/auth/menus`、错误密码与未登录 401；4/4 通过。业务规则测试仍缺，见 [01-baseline.md](01-baseline.md) 第 4 节。
+- **已有集成测试基线。** 2026-12-20 `huoling-admin/src/test` 下共 13 个集成测试全部通过（Testcontainers 一次性 PostgreSQL 16 + `sql/init.sql`）：`AuthIntegrationTests` 4 个（`/auth/config`、管理员登录、`/auth/info`、`/auth/menus`、错误密码、未登录 401）、`WmsStockIntegrationTests` 4 个（手工出入库库存与成本、库存不足、非法单据类型、只读账号 403）、`FinSettlementIntegrationTests` 5 个（收款核销、超额核销被拒、非现金科目被拒、只读账号 403、收款生成借贷平衡凭证）。详见 [01-baseline.md](01-baseline.md) 第 4 节。
 
 已确定并固化的验证口径见 [05-verification-policy.md](05-verification-policy.md)：后端以 PostgreSQL 16 + Redis 7 为标准验证环境，最小门禁是 `./scripts/verify-local.ps1`；它不能替代业务规则测试，测试按风险分级补齐。
 
@@ -33,7 +33,7 @@
 
 2. **`sql/init.sql` 是破坏性初始化脚本。** 它包含 193 条 `DROP TABLE IF EXISTS`，已验证会创建 148 张业务表。只允许在空库或一次性本地库执行，禁止对需要保留数据的库执行。
 
-3. **测试通过只代表已覆盖的部分。** `./mvnw test` 现在会实际运行 `AuthIntegrationTests`（需要 Docker 与 `postgres:16` 镜像），但只覆盖登录/鉴权冒烟，不代表业务被验证过。改动后仍需编译、启动、调用改动接口和前端构建验证；能补对应测试时优先补测试。
+3. **测试通过只代表已覆盖的部分。** `./mvnw test` 现在会实际运行 13 个集成测试（需要 Docker 与 `postgres:16` 镜像）：登录/鉴权、WMS 手工出入库库存/成本、FIN 收款核销/凭证生成；ecom/scm/ai/审批流/多租户等业务规则仍缺测试，不代表全部业务被验证过。改动后仍需编译、启动、调用改动接口和前端构建验证；能补对应测试时优先补测试。
 
 4. **功能权限、数据权限、多租户是三套不同机制。** 接口用 `@PreAuthorize("@ss.hasPerm('...')")`，前端按钮用 `v-perm`，租户过滤由 MyBatis-Plus 租户插件自动追加，数据权限用 `@DataPermission`。新增或修改列表/查询时要逐一考虑，尤其不要绕过租户条件。
 
