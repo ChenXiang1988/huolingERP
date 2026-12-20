@@ -78,7 +78,6 @@ scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper
 scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmPurchaseContractMapper.xml
 scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmTradeDocMapper.xml
 scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmTradeDraftMapper.xml
-wms -> scm | scm_supplier | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsStockHoldMapper.xml
 wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsAssemblyMapper.xml
 wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsCheckMapper.xml
 wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsReservationMapper.xml
