@@ -12,6 +12,7 @@ import com.huoling.erp.framework.security.LoginUser;
 import com.huoling.erp.framework.security.SecurityUtils;
 import com.huoling.erp.framework.security.datascope.DataPermission;
 import com.huoling.erp.framework.security.datascope.DataScopes;
+import com.huoling.erp.framework.workflow.identity.FlowIdentityProvider;
 import com.huoling.erp.modules.scm.dto.OrderItemRequest;
 import com.huoling.erp.modules.scm.dto.OrderRequest;
 import com.huoling.erp.modules.scm.dto.TradeDocItemRequest;
@@ -92,6 +93,7 @@ public class ScmTradeDocService {
     private final ScmStockCosts stockCosts;
     private final DirectGifts directGifts;
     private final ScmSupplierService supplierService;
+    private final FlowIdentityProvider identityProvider;
 
     @DataPermission(table = "scm_trade_doc", deptColumn = "dept_id", userColumn = "create_by")
     public PageResult<ScmTradeDoc> page(TradeKind kind, long current, long size, TradeDocQuery query) {
@@ -99,6 +101,7 @@ public class ScmTradeDocService {
         docMapper.selectPageList(page, kind, query);
         List<ScmTradeDoc> docs = page.getRecords();
         if (!docs.isEmpty()) {
+            fillUserNames(docs);
             Map<Long, String> headers = new java.util.HashMap<>();
             docs.forEach(d -> headers.put(d.getId(), d.getWarehouseName()));
             Map<Long, List<String>> names = LineWarehouses.names(docMapper.selectItemWarehouses(headers.keySet()), headers);
@@ -113,8 +116,24 @@ public class ScmTradeDocService {
             throw new BizException("scm.error.doesNotExistAccessDenied2", Messages.get(kind.getLabelKey()));
         }
         ScmTradeDoc detail = docMapper.selectDetail(id);
+        fillUserNames(List.of(detail));
         detail.setItems(itemMapper.selectByDocId(id));
         return detail;
+    }
+
+    /** 制单人、复核人显示名由系统模块通过 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(List<ScmTradeDoc> docs) {
+        List<Long> ids = docs.stream()
+                .flatMap(d -> java.util.stream.Stream.of(d.getCreateBy(), d.getPostBy()))
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = identityProvider.getUserNames(ids);
+        docs.forEach(d -> {
+            d.setCreateByName(names.get(d.getCreateBy()));
+            d.setPostByName(names.get(d.getPostBy()));
+        });
     }
 
     /**

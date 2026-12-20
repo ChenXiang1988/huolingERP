@@ -99,15 +99,13 @@
     <!-- 价格明细：往来单位（客户 / 供应商）、制单人、审核人；往来单位按编码、名称、电话筛选 -->
     <sql id="tradeLineFrom">
         SELECT d.id AS doc_id, d.doc_no, d.biz_date, p.id AS partner_id, p.code AS partner_code, p.name AS partner_name,
-               i.qty, COALESCE(i.gross_price, i.price) AS price, cu.nickname AS create_by_name, pu.nickname AS post_by_name
+               i.qty, COALESCE(i.gross_price, i.price) AS price, d.create_by AS create_by, d.post_by AS post_by
         FROM scm_trade_doc_item i
         JOIN scm_trade_doc d ON d.id = i.doc_id
         <choose>
             <when test="sales">JOIN scm_customer p ON p.id = d.partner_id</when>
             <otherwise>JOIN scm_supplier p ON p.id = d.partner_id</otherwise>
         </choose>
-        LEFT JOIN sys_user cu ON cu.id = d.create_by
-        LEFT JOIN sys_user pu ON pu.id = d.post_by
         WHERE d.kind = #{kind} AND i.material_id = #{q.materialId} AND COALESCE(i.gross_price, i.price) &gt; 0
         <if test="q.partnerId != null">AND p.id = #{q.partnerId}</if>
         <if test="q.keyword != null and q.keyword != ''">

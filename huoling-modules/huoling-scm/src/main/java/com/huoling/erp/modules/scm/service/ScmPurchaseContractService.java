@@ -64,11 +64,13 @@ public class ScmPurchaseContractService {
     private final DocNoService docNoService;
     private final ApprovalSupport approvalSupport;
     private final ScmTaxRates taxRates;
+    private final com.huoling.erp.framework.workflow.identity.FlowIdentityProvider identityProvider;
 
     @DataPermission(table = "scm_purchase_contract", deptColumn = "dept_id", userColumn = "create_by")
     public PageResult<ScmPurchaseContract> page(long current, long size, ContractStatus status, Long supplierId, String keyword) {
         Page<ScmPurchaseContract> page = Page.of(current, size);
         contractMapper.selectPageList(page, status, supplierId, keyword);
+        fillUserNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -76,6 +78,7 @@ public class ScmPurchaseContractService {
     public ScmPurchaseContract detail(Long id) {
         getAccessible(id);
         ScmPurchaseContract contract = contractMapper.selectDetail(id);
+        fillUserNames(java.util.List.of(contract));
         Map<Long, SrmViews.ContractUsage> usage = contractMapper.selectUsage(id, null).stream()
                 .collect(Collectors.toMap(SrmViews.ContractUsage::materialId, Function.identity()));
         List<ScmPurchaseContractItem> items = itemMapper.selectByContract(id);
@@ -87,6 +90,20 @@ public class ScmPurchaseContractService {
         });
         contract.setItems(items);
         return contract;
+    }
+
+    /** 制单人显示名由系统模块通过 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(java.util.List<ScmPurchaseContract> contracts) {
+        if (contracts.isEmpty()) {
+            return;
+        }
+        List<Long> ids = contracts.stream().map(ScmPurchaseContract::getCreateBy)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = identityProvider.getUserNames(ids);
+        contracts.forEach(c -> c.setCreateByName(names.get(c.getCreateBy())));
     }
 
     public List<ScmOrder> orders(Long id) {

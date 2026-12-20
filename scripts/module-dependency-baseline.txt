@@ -65,11 +65,3 @@ fin -> system | sys_user | huoling-modules/huoling-fin/src/main/resources/mapper
 fin -> system | sys_user | huoling-modules/huoling-fin/src/main/resources/mapper/fin/FinSettlementMapper.xml
 fin -> system | sys_user | huoling-modules/huoling-fin/src/main/resources/mapper/fin/FinSupplierStatementMapper.xml
 fin -> system | sys_user | huoling-modules/huoling-fin/src/main/resources/mapper/fin/FinVoucherMapper.xml
-scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmOrderChangeMapper.xml
-scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmOrderMapper.xml
-scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmOrderStatsMapper.xml
-scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmPlanningMapper.xml
-scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmPricingMapper.xml
-scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmPurchaseContractMapper.xml
-scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmTradeDocMapper.xml
-scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmTradeDraftMapper.xml

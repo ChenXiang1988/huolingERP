@@ -17,6 +17,7 @@ import com.huoling.erp.framework.workflow.ApprovalSupport;
 import com.huoling.erp.framework.workflow.FlowApi;
 import com.huoling.erp.framework.workflow.FlowFinishedEvent;
 import com.huoling.erp.framework.workflow.FlowStatus;
+import com.huoling.erp.framework.workflow.identity.FlowIdentityProvider;
 import com.huoling.erp.modules.scm.dto.OrderQuery;
 import com.huoling.erp.modules.scm.dto.OrderRequest;
 import com.huoling.erp.modules.scm.entity.ScmOrder;
@@ -74,19 +75,41 @@ public class ScmOrderService {
     private final ScmOrderCreditChecker creditChecker;
     private final ScmOrderCloseAdjuster closeAdjuster;
     private final ScmTaxRates taxRates;
+    private final FlowIdentityProvider identityProvider;
 
     @DataPermission(table = "scm_order", deptColumn = "dept_id", userColumn = "create_by")
     public PageResult<ScmOrder> page(OrderKind kind, long current, long size, OrderQuery query) {
         Page<ScmOrder> page = Page.of(current, size);
         orderMapper.selectPageList(page, kind, query);
+        fillUserNames(page.getRecords());
         return PageResult.of(page);
     }
 
     public ScmOrder detail(OrderKind kind, Long id) {
         getAccessible(kind, id);
         ScmOrder order = orderMapper.selectDetail(id);
+        fillUserNames(List.of(order));
         order.setItems(itemMapper.selectByOrderId(id));
         return order;
+    }
+
+    /** 制单人、审核人、业务员显示名由系统模块通过 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(List<ScmOrder> orders) {
+        if (orders.isEmpty()) {
+            return;
+        }
+        List<Long> ids = orders.stream()
+                .flatMap(o -> java.util.stream.Stream.of(o.getCreateBy(), o.getApproveBy(), o.getSalesmanId()))
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = identityProvider.getUserNames(ids);
+        orders.forEach(o -> {
+            o.setCreateByName(names.get(o.getCreateBy()));
+            o.setApproveByName(names.get(o.getApproveBy()));
+            o.setSalesmanName(names.get(o.getSalesmanId()));
+        });
     }
 
     /**

@@ -61,6 +61,10 @@ public final class QuickLookupViews {
         private String partnerName;
         private BigDecimal qty;
         private BigDecimal price;
+        /** 制单人 ID（仅服务端用于回填显示名） */
+        private Long createBy;
+        /** 复核人 ID（仅服务端用于回填显示名） */
+        private Long postBy;
         /** 制单人 */
         private String createByName;
         /** 复核（审核）人 */

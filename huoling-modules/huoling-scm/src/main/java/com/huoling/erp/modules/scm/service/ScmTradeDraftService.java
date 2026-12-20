@@ -55,6 +55,7 @@ public class ScmTradeDraftService {
     private final ScmTradeDraftMapper draftMapper;
     private final ScmTradeDraftItemMapper itemMapper;
     private final ScmTradeDocMapper docMapper;
+    private final com.huoling.erp.framework.workflow.identity.FlowIdentityProvider identityProvider;
     private final ScmOrderItemMapper orderItemMapper;
     private final ScmOrderService orderService;
     private final ScmOrderAssembler assembler;
@@ -74,14 +75,30 @@ public class ScmTradeDraftService {
     public PageResult<ScmTradeDraft> page(TradeKind kind, long current, long size, TradeDocQuery query) {
         Page<ScmTradeDraft> page = Page.of(current, size);
         draftMapper.selectPageList(page, kind, query);
+        fillUserNames(page.getRecords());
         return PageResult.of(page);
     }
 
     public ScmTradeDraft detail(TradeKind kind, Long id) {
         require(kind, id);
         ScmTradeDraft detail = draftMapper.selectDetail(id);
+        fillUserNames(java.util.List.of(detail));
         detail.setItems(itemMapper.selectByDraftId(id));
         return detail;
+    }
+
+    /** 制单人显示名由系统模块通过 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(List<ScmTradeDraft> drafts) {
+        if (drafts.isEmpty()) {
+            return;
+        }
+        List<Long> ids = drafts.stream().map(ScmTradeDraft::getCreateBy)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = identityProvider.getUserNames(ids);
+        drafts.forEach(d -> d.setCreateByName(names.get(d.getCreateBy())));
     }
 
     /**

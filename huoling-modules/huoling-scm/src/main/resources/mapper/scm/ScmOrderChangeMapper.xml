@@ -3,10 +3,9 @@
 <mapper namespace="com.huoling.erp.modules.scm.mapper.ScmOrderChangeMapper">
 
     <select id="selectByOrder" resultType="com.huoling.erp.modules.scm.entity.ScmOrderChange">
-        SELECT c.*, o.order_no, u.nickname AS create_by_name
+        SELECT c.*, o.order_no
         FROM scm_order_change c
         JOIN scm_order o ON o.id = c.order_id
-        LEFT JOIN sys_user u ON u.id = c.create_by
         WHERE c.order_id = #{orderId}
         ORDER BY c.id DESC
     </select>

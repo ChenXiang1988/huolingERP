@@ -9,7 +9,7 @@
         d.create_by, d.create_time, d.update_time,
         o.order_no, o.source AS order_source, sd.doc_no AS source_doc_no,
         COALESCE(sp.code, cu.code) AS partner_code, COALESCE(sp.name, cu.name) AS partner_name,
-        w.name AS warehouse_name, cs.name AS carrier_supplier_name, u.nickname AS create_by_name
+        w.name AS warehouse_name, cs.name AS carrier_supplier_name
     </sql>
 
     <!-- 往来单位按种类：采购入库 / 退货为供应商，销售出库 / 退货为客户 -->
@@ -21,7 +21,6 @@
         LEFT JOIN scm_customer cu ON d.kind IN ('SALES_OUT', 'SALES_RETURN') AND cu.id = d.partner_id
         LEFT JOIN wms_warehouse w ON w.id = d.warehouse_id
         LEFT JOIN scm_supplier cs ON cs.id = d.carrier_supplier_id
-        LEFT JOIN sys_user u ON u.id = d.create_by
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.scm.entity.ScmTradeDraft">

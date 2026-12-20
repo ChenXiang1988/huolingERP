@@ -9,7 +9,6 @@
         JOIN wms_material m ON m.id = i.material_id
         LEFT JOIN scm_supplier sp ON o.kind = 'PURCHASE' AND sp.id = o.partner_id
         LEFT JOIN scm_customer cu ON o.kind = 'SALES' AND cu.id = o.partner_id
-        LEFT JOIN sys_user su ON su.id = o.salesman_id
         WHERE o.kind = #{kind}
           AND o.status IN <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
           AND o.order_date &gt;= #{begin} AND o.order_date &lt;= #{end}
@@ -20,7 +19,14 @@
         <if test="material != null and material != ''">
             AND (m.code LIKE CONCAT('%', #{material}, '%') OR m.name LIKE CONCAT('%', #{material}, '%'))
         </if>
-        <if test="salesman != null and salesman != ''">AND su.nickname LIKE CONCAT('%', #{salesman}, '%')</if>
+        <if test="salesman != null and salesman != ''">
+            <choose>
+                <when test="salesmanIds != null and salesmanIds.size() > 0">
+                    AND o.salesman_id IN <foreach collection="salesmanIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+                </when>
+                <otherwise>AND 1 = 0</otherwise>
+            </choose>
+        </if>
     </sql>
 
     <sql id="measures">
@@ -38,9 +44,9 @@
                 ORDER BY SUM(i.amount * o.exchange_rate) DESC, group_id
             </when>
             <when test="by.name() == 'SALESMAN'">
-                SELECT o.salesman_id AS group_id, su.nickname AS group_name, <include refid="measures"/>
+                SELECT o.salesman_id AS group_id, <include refid="measures"/>
                 <include refid="fromWhere"/>
-                GROUP BY o.salesman_id, su.nickname
+                GROUP BY o.salesman_id
                 ORDER BY SUM(i.amount * o.exchange_rate) DESC, group_id
             </when>
             <when test="by.name() == 'MATERIAL'">

@@ -28,6 +28,15 @@ public interface FlowIdentityProvider {
     /** 用户显示名（昵称，没有昵称时为用户名），不存在的用户不返回 */
     Map<Long, String> getUserNames(Collection<Long> userIds);
 
+    /**
+     * 按昵称模糊匹配用户 ID（不限制账号状态，也不排除门户账号），用于历史数据中按业务员姓名筛选统计等只读查询。
+     *
+     * @param nicknameKeyword 昵称关键字，为空时返回空集合
+     */
+    default List<Long> listUserIdsByNicknameKeyword(String nicknameKeyword) {
+        return List.of();
+    }
+
     /** 按用户名或昵称搜索启用的内部用户（排除门户账号），用于选择审批人、转交，以及各业务表单的选人（{@code GET /workflow/identity/users}） */
     PageResult<FlowUser> searchUsers(String keyword, long current, long size);
 

@@ -27,11 +27,11 @@ public interface ScmOrderStatsMapper {
                                         @Param("statuses") Collection<OrderStatus> statuses,
                                         @Param("begin") LocalDate begin, @Param("end") LocalDate end,
                                         @Param("partner") String partner, @Param("material") String material,
-                                        @Param("salesman") String salesman);
+                                        @Param("salesman") String salesman, @Param("salesmanIds") Collection<Long> salesmanIds);
 
     /** 与 selectSummary 相同条件的合计（groupId 等为空） */
     OrderSummaryRow selectTotal(@Param("kind") OrderKind kind, @Param("statuses") Collection<OrderStatus> statuses,
                                 @Param("begin") LocalDate begin, @Param("end") LocalDate end,
                                 @Param("partner") String partner, @Param("material") String material,
-                                @Param("salesman") String salesman);
+                                @Param("salesman") String salesman, @Param("salesmanIds") Collection<Long> salesmanIds);
 }
