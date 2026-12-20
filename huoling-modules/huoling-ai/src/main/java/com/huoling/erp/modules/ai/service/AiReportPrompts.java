@@ -3,7 +3,7 @@ package com.huoling.erp.modules.ai.service;
 import com.huoling.erp.common.i18n.Messages;
 import com.huoling.erp.framework.ai.AiReportPeriod;
 import com.huoling.erp.framework.tenant.TenantContext;
-import com.huoling.erp.modules.ai.mapper.AiConfigMapper;
+import com.huoling.erp.framework.tenant.TenantNames;
 import com.huoling.erp.modules.ai.model.AiReportPeriodType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -19,7 +19,7 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class AiReportPrompts {
 
-    private final AiConfigMapper configMapper;
+    private final TenantNames tenantNames;
 
     /** 撰写报告的系统提示：身份、期间、结构（概览、各板块要点、异常与风险、建议）、只用快照中的数字、语言 */
     public String reportSystem(AiReportPeriodType type, AiReportPeriod period) {
@@ -47,7 +47,7 @@ public class AiReportPrompts {
     }
 
     private String tenant() {
-        String name = configMapper.selectTenantName(TenantContext.currentOrPlatform());
+        String name = tenantNames.nameOf(TenantContext.currentOrPlatform());
         return name == null ? "" : name;
     }
 }

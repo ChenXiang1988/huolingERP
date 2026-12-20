@@ -161,7 +161,10 @@ public class AiCleanseService {
             return new PageResult<>(List.of(), 0);
         }
         PageResult<AiCleanseTask> page = PageResult.of(taskMapper.selectTaskPage(Page.of(current, Math.min(size, MAX_PAGE)), keys));
-        page.records().forEach(this::fillLabels);
+        page.records().forEach(t -> {
+            fillLabels(t);
+            t.setCreateByName(userLookup.nameOf(t.getCreateBy()));
+        });
         return page;
     }
 
@@ -174,7 +177,10 @@ public class AiCleanseService {
     /** 任务的建议（分页） */
     public PageResult<AiCleanseSuggestion> suggestions(long current, long size, AiCleanseSuggestionQuery q) {
         requireTask(q.taskId());
-        return PageResult.of(suggestionMapper.selectSuggestionPage(Page.of(current, Math.min(size, MAX_PAGE)), q));
+        PageResult<AiCleanseSuggestion> page = PageResult.of(
+                suggestionMapper.selectSuggestionPage(Page.of(current, Math.min(size, MAX_PAGE)), q));
+        page.records().forEach(s -> s.setHandledByName(userLookup.nameOf(s.getHandledBy())));
+        return page;
     }
 
     /**

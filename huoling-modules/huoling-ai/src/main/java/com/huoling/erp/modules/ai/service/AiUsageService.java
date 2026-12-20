@@ -2,8 +2,10 @@ package com.huoling.erp.modules.ai.service;
 
 import com.huoling.erp.common.exception.BizException;
 import com.huoling.erp.framework.security.SecurityUtils;
+import com.huoling.erp.framework.org.UserLookup;
 import com.huoling.erp.modules.ai.client.LlmUsage;
 import com.huoling.erp.modules.ai.dto.AiUsageSummary;
+import com.huoling.erp.modules.ai.dto.AiUsageStat;
 import com.huoling.erp.modules.ai.entity.AiConfig;
 import com.huoling.erp.modules.ai.entity.AiUsage;
 import com.huoling.erp.modules.ai.mapper.AiUsageMapper;
@@ -22,6 +24,7 @@ public class AiUsageService {
     private static final int TOP_USERS = 20;
 
     private final AiUsageMapper usageMapper;
+    private final UserLookup userLookup;
 
     private static LocalDateTime monthStart() {
         return YearMonth.now().atDay(1).atStartOfDay();
@@ -61,8 +64,11 @@ public class AiUsageService {
 
     public AiUsageSummary summary(AiConfig config) {
         LocalDateTime since = monthStart();
+        java.util.List<AiUsageStat> byUser = usageMapper.sumByUser(since, TOP_USERS).stream()
+                .map(row -> row.withName(row.userId() == null ? null : userLookup.nameOf(row.userId())))
+                .toList();
         return new AiUsageSummary(YearMonth.now().toString(), usageMapper.sumTokensSince(since),
                 config == null ? null : config.getMonthlyTokenLimit(),
-                usageMapper.sumByFeature(since), usageMapper.sumByUser(since, TOP_USERS));
+                usageMapper.sumByFeature(since), byUser);
     }
 }

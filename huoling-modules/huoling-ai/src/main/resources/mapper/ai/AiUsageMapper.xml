@@ -7,7 +7,7 @@
     </select>
 
     <select id="sumByFeature" resultType="com.huoling.erp.modules.ai.dto.AiUsageStat">
-        SELECT feature AS "key", NULL AS name, COUNT(*) AS calls,
+        SELECT feature AS "key", NULL AS "userId", NULL AS name, COUNT(*) AS calls,
                COALESCE(SUM(prompt_tokens), 0) AS promptTokens, COALESCE(SUM(completion_tokens), 0) AS completionTokens
         FROM ai_usage
         WHERE create_time &gt;= #{since}
@@ -15,9 +15,9 @@
         ORDER BY feature
     </select>
 
-    <!-- 跨模块只读关联 sys_user 取姓名 -->
+    <!-- 用户名称由服务层通过 UserLookup 回填，不直接 JOIN sys_user -->
     <select id="sumByUser" resultType="com.huoling.erp.modules.ai.dto.AiUsageStat">
-        SELECT CAST(t.user_id AS VARCHAR) AS "key", COALESCE(u.nickname, u.username) AS name, t.calls, t.promptTokens, t.completionTokens
+        SELECT CAST(t.user_id AS VARCHAR) AS "key", t.user_id AS "userId", t.calls, t.promptTokens, t.completionTokens
         FROM (
             SELECT user_id, COUNT(*) AS calls, COALESCE(SUM(prompt_tokens), 0) AS promptTokens,
                    COALESCE(SUM(completion_tokens), 0) AS completionTokens
@@ -25,7 +25,6 @@
             WHERE create_time &gt;= #{since} AND user_id IS NOT NULL
             GROUP BY user_id
         ) t
-        LEFT JOIN sys_user u ON u.id = t.user_id
         ORDER BY t.promptTokens + t.completionTokens DESC
         LIMIT #{limit}
     </select>
