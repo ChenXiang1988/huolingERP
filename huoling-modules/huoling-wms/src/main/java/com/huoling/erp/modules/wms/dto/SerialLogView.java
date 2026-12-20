@@ -18,6 +18,8 @@ public class SerialLogView {
     private String warehouseName;
     private String locationCode;
     private String batchNo;
+    /** 操作人 ID（仅在服务端用于回填 createByName，前端不需要） */
+    private Long createBy;
     private String createByName;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;

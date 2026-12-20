@@ -60,19 +60,36 @@ public class WmsAssemblyService {
     private final WmsStockDocService docService;
     private final DocNoService docNoService;
     private final StockCostService costService;
+    private final WmsUserNames userNames;
 
     @DataPermission(table = "wms_assembly", deptColumn = "dept_id", userColumn = "create_by")
     public PageResult<WmsAssembly> page(long current, long size, DocQuery query) {
         Page<WmsAssembly> page = Page.of(current, size);
         assemblyMapper.selectPageList(page, query);
+        fillUserNames(page.getRecords());
         return PageResult.of(page);
     }
 
     public WmsAssembly detail(Long id) {
         getAccessible(id);
         WmsAssembly a = assemblyMapper.selectDetail(id);
+        fillUserNames(List.of(a));
         a.setItems(itemMapper.selectByAssemblyId(id));
         return a;
+    }
+
+    /** 制单人显示名由 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(List<WmsAssembly> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        List<Long> userIds = rows.stream().map(WmsAssembly::getCreateBy)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (userIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = userNames.of(userIds);
+        rows.forEach(a -> a.setCreateByName(userNames.nameOf(names, a.getCreateBy())));
     }
 
     @Transactional

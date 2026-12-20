@@ -41,6 +41,7 @@ public class StockHoldService {
     private final WmsStockMapper stockMapper;
     private final WmsMaterialMapper materialMapper;
     private final PartnerLookup partnerLookup;
+    private final WmsUserNames userNames;
 
     public PageResult<WmsStockHold> page(long current, long size, String status, String keyword, String sourceNo) {
         Page<WmsStockHold> page = Page.of(current, size);
@@ -51,6 +52,13 @@ public class StockHoldService {
         if (!partnerIds.isEmpty()) {
             Map<Long, String> names = partnerLookup.supplierNames(partnerIds);
             page.getRecords().forEach(h -> h.setPartnerName(h.getPartnerId() == null ? null : names.get(h.getPartnerId())));
+        }
+        // 放行人显示名由系统模块的 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user
+        List<Long> releaseByIds = page.getRecords().stream()
+                .map(WmsStockHold::getReleaseBy).filter(java.util.Objects::nonNull).distinct().toList();
+        if (!releaseByIds.isEmpty()) {
+            Map<Long, String> names = userNames.of(releaseByIds);
+            page.getRecords().forEach(h -> h.setReleaseByName(userNames.nameOf(names, h.getReleaseBy())));
         }
         return PageResult.of(page);
     }

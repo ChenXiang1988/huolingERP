@@ -84,6 +84,7 @@ public class WmsCheckService {
     private final PermissionService permissionService;
     private final StockCostService costService;
     private final WmsStockFlowMapper flowMapper;
+    private final WmsUserNames userNames;
 
     public static final String PROCESS_KEY = "wms_check";
     private static final ApprovalFlow FLOW = new ApprovalFlow(PROCESS_KEY, "wms_check:");
@@ -92,12 +93,14 @@ public class WmsCheckService {
     public PageResult<WmsCheck> page(long current, long size, DocQuery query) {
         Page<WmsCheck> page = Page.of(current, size);
         checkMapper.selectPageList(page, query);
+        fillUserNames(page.getRecords());
         return PageResult.of(page);
     }
 
     public WmsCheck detail(Long id) {
         getAccessible(id);
         WmsCheck check = checkMapper.selectDetail(id);
+        fillUserNames(List.of(check));
         List<WmsCheckItem> items = itemMapper.selectByCheckId(id);
         // 当前均价、差异金额（系统计算的成本）只给有「查看成本金额」权限的人；没有该权限的盘点人在确认前能看到、填写盘盈成本价
         boolean costPerm = permissionService.hasPerm(WmsStockDocService.COST_PERM);
@@ -116,6 +119,26 @@ public class WmsCheckService {
         check.setCostVisible(costVisible);
         check.setItems(items);
         return check;
+    }
+
+    /** 制单人、确认人显示名由 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(List<WmsCheck> checks) {
+        if (checks.isEmpty()) {
+            return;
+        }
+        List<Long> userIds = checks.stream()
+                .flatMap(c -> java.util.stream.Stream.of(c.getCreateBy(), c.getConfirmBy()))
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (userIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = userNames.of(userIds);
+        checks.forEach(c -> {
+            c.setCreateByName(userNames.nameOf(names, c.getCreateBy()));
+            c.setConfirmByName(userNames.nameOf(names, c.getConfirmBy()));
+        });
     }
 
     private void fillAvgCost(List<WmsCheckItem> items) {

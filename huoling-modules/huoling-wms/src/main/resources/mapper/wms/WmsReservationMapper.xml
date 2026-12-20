@@ -3,12 +3,10 @@
 <mapper namespace="com.huoling.erp.modules.wms.mapper.WmsReservationMapper">
 
     <sql id="viewSelect">
-        SELECT r.*, w.name AS warehouse_name, m.code AS material_code, m.name AS material_name, m.spec, m.unit,
-               u.nickname AS create_by_name
+        SELECT r.*, w.name AS warehouse_name, m.code AS material_code, m.name AS material_name, m.spec, m.unit
         FROM wms_reservation r
         JOIN wms_warehouse w ON w.id = r.warehouse_id
         JOIN wms_material m ON m.id = r.material_id
-        LEFT JOIN sys_user u ON u.id = r.create_by
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.wms.entity.WmsReservation">

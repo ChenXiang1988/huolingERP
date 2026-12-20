@@ -67,6 +67,7 @@ public class WmsStockQueryService {
     private final StockCostService costService;
     private final WmsMaterialMapper materialMapper;
     private final PermissionService permissionService;
+    private final WmsUserNames userNames;
 
     public PageResult<StockView> stockPage(long current, long size, StockQuery query) {
         Page<StockView> page = Page.of(current, size);
@@ -210,6 +211,7 @@ public class WmsStockQueryService {
         LocalDateTime end = query.endDate() == null ? null : query.endDate().plusDays(1).atStartOfDay();
         Page<StockFlowView> page = Page.of(current, size);
         flowMapper.selectPageList(page, query, begin, end);
+        fillFlowUserNames(page.getRecords());
         if (!costVisible()) {
             page.getRecords().forEach(v -> {
                 v.setBizPrice(null);
@@ -218,6 +220,20 @@ public class WmsStockQueryService {
             });
         }
         return PageResult.of(page);
+    }
+
+    /** 流水操作人显示名由 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillFlowUserNames(List<StockFlowView> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        List<Long> userIds = rows.stream().map(StockFlowView::getCreateBy)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (userIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = userNames.of(userIds);
+        rows.forEach(r -> r.setCreateByName(userNames.nameOf(names, r.getCreateBy())));
     }
 
     /** 收发存汇总：日期范围内各物料的期初、各类出入库和期末数量；开始日期默认本月 1 日，结束日期默认今天，跨度不超过一年 */
@@ -266,6 +282,13 @@ public class WmsStockQueryService {
     /** 序列号的完整轨迹：每次出入库、调拨、盘点 */
     public List<SerialLogView> serialLogs(Long id) {
         SerialView serial = serial(id);
-        return serialLogMapper.selectBySerial(serial.getMaterialId(), serial.getSerialNo());
+        List<SerialLogView> logs = serialLogMapper.selectBySerial(serial.getMaterialId(), serial.getSerialNo());
+        if (!logs.isEmpty()) {
+            List<Long> userIds = logs.stream().map(SerialLogView::getCreateBy)
+                    .filter(java.util.Objects::nonNull).distinct().toList();
+            Map<Long, String> names = userNames.of(userIds);
+            logs.forEach(l -> l.setCreateByName(userNames.nameOf(names, l.getCreateBy())));
+        }
+        return logs;
     }
 }

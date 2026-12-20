@@ -4,12 +4,11 @@
 
     <sql id="viewSelect">
         SELECT a.*, w.name AS warehouse_name, m.code AS material_code, m.name AS material_name, m.spec, m.unit,
-               m.batch_enabled, m.serial_enabled, l.code AS location_code, u.nickname AS create_by_name
+               m.batch_enabled, m.serial_enabled, l.code AS location_code
         FROM wms_assembly a
         JOIN wms_warehouse w ON w.id = a.warehouse_id
         JOIN wms_material m ON m.id = a.material_id
         LEFT JOIN wms_location l ON l.id = a.location_id
-        LEFT JOIN sys_user u ON u.id = a.create_by
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.wms.entity.WmsAssembly">
