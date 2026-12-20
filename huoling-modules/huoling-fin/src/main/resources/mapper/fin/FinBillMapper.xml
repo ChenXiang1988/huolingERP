@@ -132,4 +132,9 @@
         GROUP BY m.category
     </select>
 
+    <!-- 首页经营数据：应收 / 应付未核销余额 -->
+    <select id="sumUnsettledBalance" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(b.amount - b.settled_amount), 0) FROM fin_bill b WHERE b.kind = #{kind}
+    </select>
+
 </mapper>

@@ -1,6 +1,4 @@
 # 历史遗留：跨模块 SQL 引用但模块 pom.xml 无直接/传递依赖（新违规不得加入，应改为 Provider/Contract 或补依赖）
-dashboard -> fin | fin_bill | huoling-modules/huoling-dashboard/src/main/resources/mapper/dashboard/DashboardMapper.xml
-dashboard -> scm | scm_order | huoling-modules/huoling-dashboard/src/main/resources/mapper/dashboard/DashboardMapper.xml
 ecom -> system | sys_role | huoling-modules/huoling-ecom/src/main/resources/mapper/ecom/automation/EcomAutoScanMapper.xml
 ecom -> system | sys_user | huoling-modules/huoling-ecom/src/main/resources/mapper/ecom/EcomAdRuleLogMapper.xml
 ecom -> system | sys_user | huoling-modules/huoling-ecom/src/main/resources/mapper/ecom/EcomAdRuleMapper.xml
