@@ -1,16 +1,16 @@
 # 货灵ERP 接手说明
 
-> 快照时间：2026-12-15  
+> 快照时间：2026-12-20（构建工具已从 Gradle 迁移为 Maven；基础验证数据仍为 2026-12-15）  
 > 范围：当前工作区 `D:\projrct\HL\code\ERP`，`main` 分支提交 `caab8ef`。  
 > 用途：为后续接手定位、修改、验证代码提供起点。这是接手索引，不是完整架构审计；业务细节以源码为准。
 
 ## 先看结论
 
-- **本地工具齐全，不需要安装软件。** JDK 21、Node 24、Gradle 9.7.1、Docker 和 `postgres:16` 镜像本机都有。
+- **本地工具齐全，不需要安装软件。** JDK 21、Node 24、Maven Wrapper（`mvnw`，Maven 3.9.9）、Docker 和 `postgres:16` 镜像本机都有。
 - **前端基线可用。** `huoling-web` 的生产构建通过，开发服务器和 `/api` 代理也能正常访问。
 - **后端能在真实 PostgreSQL 上启动。** 用一次性 PostgreSQL 16（并验证了 Redis 7 缓存路径）启动 `bootRun`，登录和用户信息接口均通过。
-- **文档宣称的 H2 免库验证方式在当前检出中不可用。** `.\gradlew.bat bootTestRun` 会以 `dev` 配置尝试连接本机 PostgreSQL 并失败。仓库里没有任何测试源码、测试资源或 H2 配置。
-- **当前没有自动化测试保护。** `.\gradlew.bat test` 虽然返回成功，但没有运行任何测试，也没有生成测试报告。
+- **文档宣称的 H2 免库验证方式在当前检出中不可用。** 原 Gradle 的 `bootTestRun` 会以 `dev` 配置尝试连接本机 PostgreSQL 并失败，迁移到 Maven 后没有恢复该路线。仓库里没有任何测试源码、测试资源或 H2 配置。
+- **当前没有自动化测试保护。** `.\mvnw.cmd test` 虽然返回成功，但没有运行任何测试，也没有生成测试报告。
 
 已确定并固化的验证口径见 [05-verification-policy.md](05-verification-policy.md)：后端以 PostgreSQL 16 + Redis 7 为标准验证环境，最小门禁是 `./scripts/verify-local.ps1`；它不能替代业务规则测试，测试按风险分级补齐。
 
@@ -29,11 +29,11 @@
 
 1. **先切换本次命令的 JDK 21。** 本机 `JAVA_HOME` 默认指向 JDK 17，JDK 21 位于 `C:\Users\MartinCX\java\jdk-21.0.13.1+2`。PowerShell 中先执行：  
    `$env:JAVA_HOME = 'C:\Users\MartinCX\java\jdk-21.0.13.1+2'`  
-   Gradle 配置声明了 Java 21 工具链，但默认 `java -version` 仍是 17，不要被误导。
+   Gradle/Maven 配置都要求 Java 21，但默认 `java -version` 仍是 17，不要被误导。
 
 2. **`sql/init.sql` 是破坏性初始化脚本。** 它包含 193 条 `DROP TABLE IF EXISTS`，已验证会创建 148 张业务表。只允许在空库或一次性本地库执行，禁止对需要保留数据的库执行。
 
-3. **不要相信“测试通过”的假绿。** 当前检出没有 `src/test` 源码目录，`gradlew test` 成功不代表业务被验证过。改动后至少做编译、启动、调用改动接口和前端构建的手工验证；能补测试时优先补测试。
+3. **不要相信“测试通过”的假绿。** 当前检出没有 `src/test` 源码目录，`mvnw test` 成功不代表业务被验证过。改动后至少做编译、启动、调用改动接口和前端构建的手工验证；能补测试时优先补测试。
 
 4. **功能权限、数据权限、多租户是三套不同机制。** 接口用 `@PreAuthorize("@ss.hasPerm('...')")`，前端按钮用 `v-perm`，租户过滤由 MyBatis-Plus 租户插件自动追加，数据权限用 `@DataPermission`。新增或修改列表/查询时要逐一考虑，尤其不要绕过租户条件。
 

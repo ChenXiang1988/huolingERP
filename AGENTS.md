@@ -8,7 +8,7 @@
 - 数据与缓存：PostgreSQL 16+、Redis 6.2+
 - 前端：Vue 3.5、Vite 7、Ant Design Vue 4.2、Pinia、ECharts 5、vue-i18n
 - 小程序：uni-app（Vue 3）
-- 构建部署：Gradle 多模块、Docker Compose、Nginx
+- 构建部署：后端 Maven 多模块（`mvnw`，Java 21；Android 壳工程 `huoling-mp/android` 沿用 Gradle）、Docker Compose、Nginx
 
 ## 结构
 - `huoling-admin/`：启动模块，组装全部业务模块，打包为可执行 jar（`huoling-erp.jar`）
@@ -21,12 +21,12 @@
 - `docker/`：Dockerfile、docker-compose.yml、nginx.conf、.env
 
 ### 目录约定
-- 仓库根目录即项目根目录：`gradlew`、`settings.gradle`、`scripts/`、`docs/` 与各 `huoling-*` 模块都直接位于根层。CI、Docker 构建上下文、脚本相对路径均以此为前提，新增内容沿用该布局。
+- 仓库根目录即项目根目录：`pom.xml`、`mvnw`、`mvnw.cmd`、`.mvn/`、`scripts/`、`docs/` 与各 `huoling-*` 模块都直接位于根层。CI、Docker 构建上下文、脚本相对路径均以此为前提，新增内容沿用该布局。
 - 代码模块统一用 `huoling-*` 前缀命名（如 `huoling-admin`、`huoling-web`、`huoling-modules/*`），与文档、脚本、配置目录一眼区分。
 - 项目文档统一放 `docs/` 并按用途分子目录；模块专属说明随代码放在该模块目录；新文档的去向见「文档创建规范」。
 
 ## 常用命令
-- 后端（PostgreSQL + Redis）：`DB_PASSWORD=你的密码 ./gradlew bootRun`
+- 后端（PostgreSQL + Redis，JDK 21）：`DB_PASSWORD=你的密码 ./mvnw -pl huoling-admin -am spring-boot:run`（Windows：`.\mvnw.cmd -pl huoling-admin -am spring-boot:run`）
 - 后端本地验证口径（当前无可用 H2 路径，以 PostgreSQL 16 + Redis 7 为准）：`docs/handover/05-verification-policy.md`，最小门禁 `./scripts/verify-local.ps1`
 - 前端：`cd huoling-web && npm install && npm run dev`（http://localhost:5173）
 - Docker 一键部署：`cd docker && docker compose up -d --build`（先配置 `.env`）

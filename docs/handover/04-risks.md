@@ -6,8 +6,8 @@
 
 | 编号 | 风险 / 现象 | 证据 | 对修改的影响 | 建议 |
 | --- | --- | --- | --- | --- |
-| R1 | 文档宣称的 H2 免库启动不可用 | 2026-12-15 执行 `.\gradlew.bat bootTestRun` 激活 `dev`，连接 `localhost:5432` 返回 Connection refused，退出码 1；仓库没有 `src/test`、H2 配置或 H2 schema | 无法按 README/AGENTS 一键启动后端；每个开发者要先准备 PostgreSQL（及缓存） | 已决定以 PostgreSQL 16 + Redis 7 为标准验证环境，用 `scripts/verify-local.ps1` 固化；不再把 H2 当作验证命令（见 05-verification-policy.md） |
-| R2 | 当前检出没有任何测试源码 | `git ls-files` 无 `src/test`、`*Test.java`；全仓无 `TEST-*.xml`；`gradlew test --continue` 显示成功但无测试报告 | 测试绿灯是假象，重构/改业务没有回归网 | 每次改动手工走关键链路；先决定是否恢复/引入测试基础设施，不要引用 docs 里已不存在的测试类作为证据 |
+| R1 | 文档宣称的 H2 免库启动不可用 | 2026-12-15 执行 `.\gradlew.bat bootTestRun` 激活 `dev`，连接 `localhost:5432` 返回 Connection refused，退出码 1；仓库没有 `src/test`、H2 配置或 H2 schema。2026-12-20 迁移到 Maven 后未恢复该路线 | 无法按免库方式一键启动后端；每个开发者要先准备 PostgreSQL（及缓存） | 已决定以 PostgreSQL 16 + Redis 7 为标准验证环境，用 `scripts/verify-local.ps1` 固化；不再把 H2 当作验证命令（见 05-verification-policy.md） |
+| R2 | 当前检出没有任何测试源码 | `git ls-files` 无 `src/test`、`*Test.java`；全仓无 `TEST-*.xml`；Gradle 时期 `gradlew test --continue` 与迁移后 `mvnw test` 都显示成功但无测试报告 | 测试绿灯是假象，重构/改业务没有回归网 | 每次改动手工走关键链路；先决定是否恢复/引入测试基础设施，不要引用 docs 里已不存在的测试类作为证据 |
 | R3 | 开发文档包含过时/不存在的测试描述 | `docs/reference/development.md` 提到 `EcomTests`、`EcomProfitFinanceTests`、`ForecastEngineTest`、`AiDemoContracts` 等，对应文件/目录不存在（实测抽查 `huoling-admin/src/test/.../EcomTests.java`、`EcomProfitFinanceTests.java`、`huoling-ecom/src/test/java` 均为 False） | 按文档寻找测试会白费时间，也可能误以为已有覆盖 | 以源码和 `git ls-files` 为准；更新文档或标记这些段落 |
 | R4 | `sql/init.sql` 破坏性执行 | 文件含 193 条 `DROP TABLE IF EXISTS`；本次初始化后 148 张表 | 误在有数据的库执行会丢数据 | 只在一次性/空库执行；改表时写单独的一次性迁移脚本，先备份/在副本验证 |
 | R5 | 小程序依赖不完整 | `cd huoling-mp; npm ls --depth=0` 返回 `ELSPROBLEMS`，缺 `@dcloudio/uni-app-plus@3.0.0-5020620260917001` | 小程序构建/启动未验证，相关改动不能假定能构建 | 改移动端前先 `npm install`，然后执行其构建脚本并补基线 |
@@ -16,7 +16,7 @@
 
 | 项 | 说明 |
 | --- | --- |
-| 默认 JDK 是 17 | JDK 21 已装但 `JAVA_HOME` 指向 17；构建脚本用 Gradle toolchain 21。新终端执行 Gradle 前显式设置 `JAVA_HOME`，避免用错运行时。 |
+| 默认 JDK 是 17 | JDK 21 已装但 `JAVA_HOME` 指向 17；后端 Maven 构建要求 JDK 21（`maven.compiler.release=21`），Android 壳工程用 Gradle。新终端执行 `mvnw` 或 Gradle 前显式设置 `JAVA_HOME`，避免用错运行时。 |
 | 配置默认值不一致 | `docs/reference/development.md` 第 39 行写本机 PostgreSQL 默认 `postgres / postgres`，而 `huoling-admin/src/main/resources/application-dev.yml` 源码默认用户名/密码是 `root / root`（`DB_USERNAME` / `DB_PASSWORD` 可覆盖）。接本机数据库时以实际配置和环境变量为准。 |
 | 启动告警 | 本次启动日志有 MyBatis-Plus 对 `SysRoleDept`、`SysRoleMenu`、`SysTenantPackageMenu`、`SysUserRole` 等关联实体“无主键”的警告，以及 Spring Security 生成默认密码的警告；未观察到启动/登录失败。是否影响对应 Mapper 的 `*ById` 方法需后续按需检查。 |
 | 文档与测试分离风险 | `docs/reference/development.md` 约 435 KB 且多处描述很细，可能与当前 commit 有偏差；README 还提到租户登录示例，但当前默认 `tenantEnabled=false`（`application.yml`）。以 `/auth/config` 返回值为准。 |

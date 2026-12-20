@@ -1,6 +1,6 @@
 # 架构与模块地图
 
-> 依据：`settings.gradle`、各模块 `build.gradle`、`gradle/libs.versions.toml`、关键框架源码和本次运行结果（2026-12-15）。
+> 依据：根 `pom.xml`、各模块 `pom.xml`、关键框架源码和本次运行结果（2026-12-15 基线；2026-12-20 构建已从 Gradle 迁到 Maven，模块依赖不变）。
 
 ## 1. 仓库规模
 
@@ -31,7 +31,7 @@
 
 另外：`huoling-web` 是 Vue 3 + Vite + Ant Design Vue；`huoling-mp` 是 uni-app（微信小程序 + 安卓）；`sql/` 是初始化与一次性脚本；`docker/` 是 PostgreSQL + Redis + 后端 + Nginx 的 Compose 部署。
 
-## 3. 模块依赖（来自 build.gradle）
+## 3. 模块依赖（来自各模块 pom.xml，与原 build.gradle 一致）
 
 箭头 `A --> B` 表示 A 直接依赖 B：
 
@@ -61,7 +61,7 @@ graph TD
   framework --> common[huoling-common]
 ```
 
-`settings.gradle` 声明的总体方向：`huoling-admin → huoling-modules/* → huoling-framework → huoling-common`。业务模块依赖链大致是 `wms ← scm ← fin ← ecom`，系统链是 `system ← monitor ← dashboard`，`workflow`、`ai` 只依赖 `framework`。写跨模块代码前先看现有接口：文档约定 Java 只能调用对方模块 Service，不能直接注入其他模块的 Mapper；跨模块只读 JOIN 在 XML 中允许。
+根 `pom.xml` 的 `<modules>` 声明的总体方向：`huoling-admin → huoling-modules/* → huoling-framework → huoling-common`。业务模块依赖链大致是 `wms ← scm ← fin ← ecom`，系统链是 `system ← monitor ← dashboard`，`workflow`、`ai` 只依赖 `framework`。写跨模块代码前先看现有接口：文档约定 Java 只能调用对方模块 Service，不能直接注入其他模块的 Mapper；跨模块只读 JOIN 在 XML 中允许。
 
 ## 4. 后端请求链路
 
@@ -151,7 +151,7 @@ Vue 页面 (views)
 
 | 主题 | 位置 |
 | --- | --- |
-| 模块列表 / 版本目录 | `settings.gradle`、`gradle/libs.versions.toml` |
+| 模块列表 / 版本管理 | 根 `pom.xml`（`<modules>`、`dependencyManagement`） |
 | 统一返回 / 基础实体 | `huoling-common/.../result/R.java`、`.../base/BaseEntity.java` |
 | 安全过滤链 | `huoling-framework/.../config/SecurityConfig.java`、`.../security/JwtAuthenticationFilter.java` |
 | MyBatis-Plus 拦截器 | `huoling-framework/.../config/MybatisPlusConfig.java` |
@@ -159,6 +159,6 @@ Vue 页面 (views)
 | 数据权限 | `huoling-framework/.../security/datascope/DataPermission.java`、`DataPermissionAspect.java` |
 | 主配置 | `huoling-admin/src/main/resources/application.yml`；`application-dev.yml`；`application-prod.yml` |
 | 前端请求与路由 | `huoling-web/src/utils/request.js`、`huoling-web/src/router/index.js`、`src/directives/perm.js` |
-| 构建 / 启动 | `gradle/build-logic/.../huoling.java-conventions.gradle`、`huoling-admin/build.gradle` |
+| 构建 / 启动 | 根 `pom.xml`（公共编译约定与插件管理）、`huoling-admin/pom.xml`（`spring-boot-maven-plugin`） |
 
 > 现有 `docs/reference/development.md` 在权限模型、多租户、数据权限和二次开发约定上写得很细，可以作为查规范的主文档；其中关于测试与 H2 的陈述需以 [01-baseline.md](01-baseline.md) 和 [04-risks.md](04-risks.md) 的实测结论为准。

@@ -29,7 +29,7 @@
 1. 检查 JDK 21、Docker、端口（默认后端 18080、PostgreSQL 15432、Redis 16379；可用 `-ServerPort`、`-PgPort`、`-RedisPort` 覆盖）；
 2. 启动一次性 `postgres:16`，挂载 `sql/init.sql`，等 `admin` 种子用户就绪；
 3. 启动一次性 `redis:7-alpine`（除非 `-UseMemoryCache`）；
-4. 用临时数据库和 Redis 环境变量运行 `bootRun`，轮询 `GET /api/auth/config`；
+4. 用临时数据库和 Redis 环境变量运行 `./mvnw -B -pl huoling-admin -am spring-boot:run`，轮询 `GET /api/auth/config`；
 5. 用 `admin / admin123` 登录，验证 `GET /api/auth/info` 和 `GET /api/auth/menus`；
 6. 执行 `huoling-web` 的 `npm run build`（除非 `-SkipWebBuild`）；
 7. 无论成功或失败都停止后端、删除本次创建的容器并清理环境变量；失败时保留日志目录并打印位置。
@@ -76,5 +76,6 @@
 ## 5. 当前状态
 
 - **已完成（2026-12-15）：** `scripts/verify-local.ps1` 默认完整模式通过：真实 PostgreSQL 16 + Redis 7 + `bootRun`（18080）+ 登录及核心接口 + 前端构建 + 自动清理；`-UseMemoryCache -SkipWebBuild` 轻量模式也通过。脚本首次验收暴露并修复了两个环境时序/兼容问题：Windows PowerShell 5.1 脚本编码，以及 PostgreSQL 初始化临时服务到正式 TCP 服务的切换等待。
+- **已迁移（2026-12-20）：** 后端构建工具由 Gradle 全部切到 Maven Wrapper（`mvnw` / `mvnw.cmd`，Maven 3.9.9），`scripts/verify-local.ps1` 的后端启动命令改为 `mvnw.cmd -B -pl huoling-admin -am test-compile spring-boot:run`；Android 壳工程 `huoling-mp/android` 保留 Gradle。
 - **已完成（2026-12-15）：** 接手文档与脚本已放在独立分支 `chore/handover-baseline` 并推送到 `origin`，写入流程验证通过；只提交了本次新增文档与脚本，没有修改业务代码，没有把原有未跟踪的 `AGENTS.md` 混入提交。该分支等待审阅/合并。
 - 第一次真正的业务修改到来时，再按风险等级决定测试补齐范围。

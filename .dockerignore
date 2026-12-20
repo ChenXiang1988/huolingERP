@@ -4,6 +4,7 @@
 .idea
 .vscode
 **/build
+**/target
 **/out
 !huoling-web/src/**/out
 **/*.iml

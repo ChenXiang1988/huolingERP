@@ -79,10 +79,10 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v5
+          java-version: 21
+          cache: maven
       - name: 构建后端 jar
-        run: ./gradlew --no-daemon :huoling-admin:bootJar
+        run: ./mvnw -B --no-transfer-progress clean package
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -95,7 +95,7 @@ jobs:
         run: |
           VERSION="${TAG#v}"
           mkdir -p dist
-          cp huoling-admin/build/libs/huoling-erp.jar "dist/huoling-erp-${VERSION}.jar"
+          cp huoling-admin/target/huoling-erp.jar "dist/huoling-erp-${VERSION}.jar"
           (cd huoling-web/dist && zip -qr "../../dist/huoling-web-${VERSION}.zip" .)
           cp sql/init.sql dist/init.sql
           # Docker 部署包：使用 ghcr.io 上的镜像，解压后进入 docker 目录执行 docker compose up -d
