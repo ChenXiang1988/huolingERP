@@ -10,6 +10,7 @@ import com.huoling.erp.framework.ai.AiReportPeriod;
 import com.huoling.erp.framework.ai.AiReportSource;
 import com.huoling.erp.framework.message.MessageCategory;
 import com.huoling.erp.framework.message.MessageSender;
+import com.huoling.erp.framework.org.UserLookup;
 import com.huoling.erp.framework.security.LoginUser;
 import com.huoling.erp.framework.security.PermissionService;
 import com.huoling.erp.framework.security.SecurityUtils;
@@ -89,10 +90,11 @@ public class AiReportService {
     private final AiModelService modelService;
     private final MessageSender messageSender;
     private final ObjectMapper objectMapper;
+    private final UserLookup userLookup;
     private final ThreadPoolExecutor executor;
 
     public AiReportService(AiReportMapper reportMapper, AiReportRegistry registry, AiReportCollector collector, AiReportPrompts prompts,
-                           AiModelService modelService, MessageSender messageSender, ObjectMapper objectMapper) {
+                           AiModelService modelService, MessageSender messageSender, ObjectMapper objectMapper, UserLookup userLookup) {
         this.reportMapper = reportMapper;
         this.registry = registry;
         this.collector = collector;
@@ -100,6 +102,7 @@ public class AiReportService {
         this.modelService = modelService;
         this.messageSender = messageSender;
         this.objectMapper = objectMapper;
+        this.userLookup = userLookup;
         AtomicInteger seq = new AtomicInteger();
         this.executor = new ThreadPoolExecutor(THREADS, THREADS, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(QUEUE_CAPACITY), r -> {
             Thread t = new Thread(r, "ai-report-" + seq.incrementAndGet());
@@ -176,6 +179,7 @@ public class AiReportService {
 
     private AiReportView decorate(AiReportView v) {
         v.setAuto(v.getUserId() == null);
+        v.setUserName(v.getUserId() == null ? null : userLookup.nameOf(v.getUserId()));
         List<String> keys = StringUtils.hasText(v.getSources()) ? Arrays.asList(v.getSources().split(",")) : List.of();
         v.setSourceLabels(keys.stream().map(this::label).toList());
         if (v.getStatus() == AiReportStatus.GENERATING && v.getCreateTime() != null

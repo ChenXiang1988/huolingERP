@@ -11,11 +11,9 @@
         </foreach>
     </insert>
 
-    <!-- 跨模块只读关联 sys_user 取处理人姓名 -->
     <select id="selectSuggestionPage" resultType="com.huoling.erp.modules.ai.entity.AiCleanseSuggestion">
-        SELECT s.*, COALESCE(u.nickname, u.username) AS handled_by_name
+        SELECT s.*
         FROM ai_cleanse_suggestion s
-        LEFT JOIN sys_user u ON u.id = s.handled_by
         WHERE s.task_id = #{q.taskId}
         <if test="q.kinds != null and q.kinds.size() > 0">
             AND s.kind IN

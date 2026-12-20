@@ -9,5 +9,15 @@ package com.huoling.erp.modules.ai.dto;
  * @param promptTokens     输入 token
  * @param completionTokens 输出 token
  */
-public record AiUsageStat(String key, String name, long calls, long promptTokens, long completionTokens) {
+public record AiUsageStat(String key, Long userId, String name, long calls, long promptTokens, long completionTokens) {
+
+    /** 按功能汇总（没有调用人） */
+    public AiUsageStat(String key, String name, long calls, long promptTokens, long completionTokens) {
+        this(key, null, name, calls, promptTokens, completionTokens);
+    }
+
+    /** 返回带调用人姓名的副本（按功能汇总的行原样返回） */
+    public AiUsageStat withName(String resolvedName) {
+        return new AiUsageStat(key, userId, resolvedName, calls, promptTokens, completionTokens);
+    }
 }

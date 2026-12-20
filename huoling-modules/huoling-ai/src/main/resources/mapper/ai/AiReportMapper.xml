@@ -3,15 +3,14 @@
 <mapper namespace="com.huoling.erp.modules.ai.mapper.AiReportMapper">
 
     <sql id="viewColumns">
-        r.id, r.period_type, r.period_start, r.period_end, r.title, r.user_id, u.nickname AS user_name, r.sources, r.status,
+        r.id, r.period_type, r.period_start, r.period_end, r.title, r.user_id, r.sources, r.status,
         r.error, r.prompt_tokens, r.completion_tokens, r.create_time, r.update_time
     </sql>
 
-    <!-- 列表不返回正文和快照；生成人的昵称只读关联 sys_user -->
+    <!-- 列表不返回正文和快照；生成人显示名由服务层通过 FlowIdentityProvider 批量回填 -->
     <select id="selectVisible" resultType="com.huoling.erp.modules.ai.dto.AiReportView">
         SELECT <include refid="viewColumns"/>
         FROM ai_report r
-        LEFT JOIN sys_user u ON u.id = r.user_id
         <where>
             <choose>
                 <when test="allData">(r.user_id = #{userId} OR r.user_id IS NULL)</when>
@@ -25,7 +24,6 @@
     <select id="selectView" resultType="com.huoling.erp.modules.ai.dto.AiReportView">
         SELECT <include refid="viewColumns"/>
         FROM ai_report r
-        LEFT JOIN sys_user u ON u.id = r.user_id
         WHERE r.id = #{id}
     </select>
 

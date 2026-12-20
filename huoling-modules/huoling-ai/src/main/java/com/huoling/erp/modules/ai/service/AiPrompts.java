@@ -5,7 +5,7 @@ import com.huoling.erp.framework.org.UserLookup;
 import com.huoling.erp.framework.security.LoginUser;
 import com.huoling.erp.framework.security.SecurityUtils;
 import com.huoling.erp.framework.tenant.TenantContext;
-import com.huoling.erp.modules.ai.mapper.AiConfigMapper;
+import com.huoling.erp.framework.tenant.TenantNames;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -17,8 +17,8 @@ import java.time.format.TextStyle;
 @RequiredArgsConstructor
 public class AiPrompts {
 
-    private final AiConfigMapper configMapper;
     private final UserLookup userLookup;
+    private final TenantNames tenantNames;
 
     /**
      * AI 问数的系统提示：身份、只能基于工具结果回答、不编造数字、金额带单位、今天日期、当前公司和用户、回答语言
@@ -28,7 +28,7 @@ public class AiPrompts {
     public String chatSystem(boolean hasTools) {
         LocalDate today = LocalDate.now();
         String weekday = today.getDayOfWeek().getDisplayName(TextStyle.FULL, Messages.locale());
-        String tenant = configMapper.selectTenantName(TenantContext.currentOrPlatform());
+        String tenant = tenantNames.nameOf(TenantContext.currentOrPlatform());
         LoginUser user = SecurityUtils.getLoginUser();
         String name = userLookup.nameOf(user.userId());
         String prompt = Messages.get("ai.prompt.chatSystem", today, weekday, tenant == null ? "" : tenant,
