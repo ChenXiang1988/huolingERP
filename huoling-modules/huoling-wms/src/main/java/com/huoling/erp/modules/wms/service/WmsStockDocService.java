@@ -76,6 +76,7 @@ public class WmsStockDocService {
     private final StockDocReverser reverser;
     private final PermissionService permissionService;
     private final ObjectProvider<TransferReceiveOwner> receiveOwnerProviders;
+    private final WmsUserNames userNames;
 
     public static final String PROCESS_KEY = "wms_stock_doc";
     /** 查看成本金额（均价、库存金额、流水和单据的单价金额） */
@@ -92,6 +93,7 @@ public class WmsStockDocService {
             docs.forEach(d -> headers.put(d.getId(), d.getWarehouseName()));
             Map<Long, List<String>> names = LineWarehouses.names(docMapper.selectItemWarehouses(headers.keySet()), headers);
             docs.forEach(d -> d.setWarehouseNames(names.get(d.getId())));
+            fillUserNames(docs);
             if (kind == TRANSFER) {
                 Map<Long, String> owners = receiveOwners(docs.stream().filter(d -> d.getStatus() == DocStatus.TRANSIT)
                         .map(WmsStockDoc::getId).toList());
@@ -104,6 +106,7 @@ public class WmsStockDocService {
     public WmsStockDoc detail(StockBizType kind, Long id) {
         getAccessible(kind, id);
         WmsStockDoc doc = docMapper.selectDetail(id);
+        fillUserNames(List.of(doc));
         List<WmsStockDocItem> items = itemMapper.selectByDocId(id);
         // 成本单价、业务单价：有「查看成本金额」权限时返回；没有时只把草稿入库单上填写的成本价返回给能编辑入库单的人
         // （其他入库填写成本价），确认后的实际成本、出库成本不返回
@@ -121,6 +124,27 @@ public class WmsStockDocService {
             doc.setReceiveOwner(receiveOwners(List.of(id)).get(id));
         }
         return doc;
+    }
+
+    /** 制单人、确认人、收货人显示名由系统模块的 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(List<WmsStockDoc> docs) {
+        if (docs.isEmpty()) {
+            return;
+        }
+        List<Long> userIds = docs.stream()
+                .flatMap(d -> java.util.stream.Stream.of(d.getCreateBy(), d.getConfirmBy(), d.getReceiveBy()))
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (userIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = userNames.of(userIds);
+        docs.forEach(d -> {
+            d.setCreateByName(userNames.nameOf(names, d.getCreateBy()));
+            d.setConfirmByName(userNames.nameOf(names, d.getConfirmBy()));
+            d.setReceiveByName(userNames.nameOf(names, d.getReceiveBy()));
+        });
     }
 
     @Transactional

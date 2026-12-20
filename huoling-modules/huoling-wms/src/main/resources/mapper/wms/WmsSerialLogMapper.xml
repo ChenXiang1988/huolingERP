@@ -13,11 +13,10 @@
 
     <select id="selectBySerial" resultType="com.huoling.erp.modules.wms.dto.SerialLogView">
         SELECT g.id, g.biz_type, g.doc_id, g.doc_no, g.direction, w.name AS warehouse_name, l.code AS location_code,
-               g.batch_no, u.nickname AS create_by_name, g.create_time
+               g.batch_no, g.create_by, g.create_time
         FROM wms_serial_log g
         JOIN wms_warehouse w ON w.id = g.warehouse_id
         LEFT JOIN wms_location l ON l.id = g.location_id
-        LEFT JOIN sys_user u ON u.id = g.create_by
         WHERE g.material_id = #{materialId} AND g.serial_no = #{serialNo}
         ORDER BY g.id
     </select>

@@ -37,6 +37,8 @@ public class StockFlowView {
     private String partnerName;
     /** 出入库单的入库类型 / 出库类型 */
     private String docBizType;
+    /** 操作人 ID（仅在服务端用于回填 createByName，前端不需要） */
+    private Long createBy;
     private String createByName;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;

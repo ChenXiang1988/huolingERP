@@ -15,13 +15,12 @@
         SELECT f.id, f.biz_type, f.doc_id, f.doc_no, f.warehouse_id, w.name AS warehouse_name, f.location_id,
                l.code AS location_code, f.material_id, m.code AS material_code, m.name AS material_name, m.spec, m.unit,
                f.batch_no, f.qty, f.biz_price, f.cost_price, f.cost_amount, f.partner_id, f.partner_name,
-               f.cost_estimated, sd.biz_type AS doc_biz_type, u.nickname AS create_by_name, f.create_time
+               f.cost_estimated, sd.biz_type AS doc_biz_type, f.create_by, f.create_time
         FROM wms_stock_flow f
         JOIN wms_material m ON m.id = f.material_id
         JOIN wms_warehouse w ON w.id = f.warehouse_id
         LEFT JOIN wms_location l ON l.id = f.location_id
         LEFT JOIN wms_stock_doc sd ON f.biz_type IN ('IN', 'OUT') AND sd.id = f.doc_id
-        LEFT JOIN sys_user u ON u.id = f.create_by
         <where>
             <if test="q.bizType != null and q.bizType != ''">f.biz_type = #{q.bizType}</if>
             <if test="q.warehouseId != null">AND f.warehouse_id = #{q.warehouseId}</if>

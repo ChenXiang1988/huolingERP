@@ -31,6 +31,18 @@ class WmsStockIntegrationTests extends BusinessIntegrationTestSupport {
         assertOk(confirmInbound);
         assertThat(confirmInbound.get("data").asBoolean()).isFalse();
         assertThat(currentStockQty(token)).isEqualByComparingTo(before.add(new BigDecimal("10")));
+        JsonNode confirmedInbound = detail(token, "in", inboundId);
+        assertThat(text(confirmedInbound, "createByName")).isEqualTo("超级管理员");
+        assertThat(text(confirmedInbound, "confirmByName")).isEqualTo("超级管理员");
+        // 列表页同样回填显示名（订单经 FlowIdentityProvider 批量获取，不在 SQL 中 JOIN sys_user）
+        JsonNode pageResult = get("/wms/in?current=1&size=20&docNo=" + text(confirmedInbound, "docNo"), token);
+        assertOk(pageResult);
+        assertThat(text(pageResult.get("data").get("records").get(0), "createByName")).isEqualTo("超级管理员");
+        // 库存流水中的操作人显示名同样回填
+        JsonNode flowPage = get("/wms/flow?current=1&size=20&materialId=" + MATERIAL_ID, token);
+        assertOk(flowPage);
+        assertThat(flowPage.get("data").get("records").size()).isGreaterThan(0);
+        assertThat(text(flowPage.get("data").get("records").get(0), "createByName")).isEqualTo("超级管理员");
 
         JsonNode afterInbound = currentStockRow(token);
         assertThat(decimal(afterInbound, "unitCost")).isEqualByComparingTo(new BigDecimal("5.00"));

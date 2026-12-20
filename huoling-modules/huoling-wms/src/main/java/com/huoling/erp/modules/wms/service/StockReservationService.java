@@ -36,15 +36,33 @@ public class StockReservationService {
 
     private final WmsReservationMapper reservationMapper;
     private final WmsMaterialMapper materialMapper;
+    private final WmsUserNames userNames;
 
     public PageResult<WmsReservation> page(long current, long size, Long warehouseId, String keyword, String sourceNo) {
         Page<WmsReservation> page = Page.of(current, size);
         reservationMapper.selectPageList(page, warehouseId, keyword, sourceNo);
+        fillUserNames(page.getRecords());
         return PageResult.of(page);
     }
 
     public List<WmsReservation> bySource(ReservationSource sourceType, Long sourceId) {
-        return reservationMapper.selectBySource(sourceType, sourceId);
+        List<WmsReservation> rows = reservationMapper.selectBySource(sourceType, sourceId);
+        fillUserNames(rows);
+        return rows;
+    }
+
+    /** 制单人显示名由 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(List<WmsReservation> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        List<Long> userIds = rows.stream().map(WmsReservation::getCreateBy)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (userIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = userNames.of(userIds);
+        rows.forEach(r -> r.setCreateByName(userNames.nameOf(names, r.getCreateBy())));
     }
 
     /** 仓库中各物料的空闲库存（可用 - 已预留），可能为负（盘亏后） */

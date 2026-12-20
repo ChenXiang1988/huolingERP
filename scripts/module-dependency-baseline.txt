@@ -78,10 +78,3 @@ scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper
 scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmPurchaseContractMapper.xml
 scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmTradeDocMapper.xml
 scm -> system | sys_user | huoling-modules/huoling-scm/src/main/resources/mapper/scm/ScmTradeDraftMapper.xml
-wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsAssemblyMapper.xml
-wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsCheckMapper.xml
-wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsReservationMapper.xml
-wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsSerialLogMapper.xml
-wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsStockDocMapper.xml
-wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsStockFlowMapper.xml
-wms -> system | sys_user | huoling-modules/huoling-wms/src/main/resources/mapper/wms/WmsStockHoldMapper.xml

@@ -4,15 +4,13 @@
 
     <sql id="viewColumns">
         c.id, c.doc_no, c.warehouse_id, w.name AS warehouse_name, c.biz_date, c.status, c.remark, c.frozen, c.flow_instance_id, c.dept_id,
-        c.create_by, cu.nickname AS create_by_name, c.confirm_by, fu.nickname AS confirm_by_name, c.confirm_time,
+        c.create_by, c.confirm_by, c.confirm_time,
         c.create_time, c.update_time
     </sql>
 
     <sql id="viewJoins">
         FROM wms_check c
         LEFT JOIN wms_warehouse w ON w.id = c.warehouse_id
-        LEFT JOIN sys_user cu ON cu.id = c.create_by
-        LEFT JOIN sys_user fu ON fu.id = c.confirm_by
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.wms.entity.WmsCheck">
