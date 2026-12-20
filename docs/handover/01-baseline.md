@@ -82,12 +82,15 @@ $env:HUOLING_ECOM_DEMO_DATA = 'false'
 
 ## 4. 自动化测试现状
 
-- **2026-12-20 新增测试基线**：`huoling-admin/src/test/java/com/huoling/erp/AuthIntegrationTests.java` 与 `PostgresIntegrationTestSupport.java` 已落地。测试通过 Testcontainers 启动一次性 `postgres:16`、拷贝导入 `sql/init.sql`，以 `@SpringBootTest(RANDOM_PORT)` 启动真实应用，覆盖 `/auth/config`、管理员登录、`/auth/info`、`/auth/menus`（至少 1 个顶级菜单）、错误密码被拒、未登录访问 `/auth/info` 返回 401；缓存用内存实现，`huoling.job.enabled=false`，不自动生成演示数据。
-- 运行方式：`./mvnw -B clean package`（测试阶段自动执行，需本机 Docker 可拉取/已有 `postgres:16` 镜像，不依赖本机已装 PostgreSQL）；也可 `./mvnw -B -pl huoling-admin -am test -Dtest=AuthIntegrationTests -Dsurefire.failIfNoSpecifiedTests=false` 单独运行。
-- 2026-12-20 实测：`AuthIntegrationTests` 4 个测试全部通过（0 失败 / 0 错误），`mvnw -B clean package` 全量构建成功并生成测试报告 `huoling-admin/target/surefire-reports/TEST-com.huoling.erp.AuthIntegrationTests.xml`。
-- 覆盖范围仅限登录/鉴权/配置冒烟；`docs/reference/development.md` 提到的 `EcomTests`、`EcomProfitFinanceTests`、`AiDemoContracts`、`ForecastEngineTest` 等业务测试在当前检出中仍不存在，文档中“测试 …”的表述大多已经过时。
+- **2026-12-20 测试基线**：`huoling-admin/src/test/java/com/huoling/erp/` 下已有 `AuthIntegrationTests`（4 个用例）与 `BusinessIntegrationTestSupport`。测试通过 Testcontainers 启动一次性 `postgres:16`、拷贝导入 `sql/init.sql`，以 `@SpringBootTest(RANDOM_PORT)` 启动真实应用，覆盖 `/auth/config`、管理员登录、`/auth/info`、`/auth/menus`、错误密码被拒、未登录访问返回 401；缓存用内存实现，`huoling.job.enabled=false`，不自动生成演示数据。
+- **2026-12-20 业务集成测试**：
+  - `WmsStockIntegrationTests`（4 个用例）：手工其他入库确认后库存数量增加、移动加权单位成本为录入成本价；手工其他出库确认后库存减少且单位成本保持；出库数量超过可用库存被拒（code≠200、提示「库存不足」、单据仍为 DRAFT）；手工入库使用采购类型被拒；只读账号 `test` 创建入库单返回 403。
+  - `FinSettlementIntegrationTests`（5 个用例）：手工应收单收款核销后单据为已核销、已核销金额=100、收款单为 APPROVED 且再次确认被拒（非草稿）；核销金额超过未核销金额被拒；非现金/银行科目被拒；只读账号新建收款返回 403；已生效收款生成借贷平衡凭证（现金科目借 120 / 应收账款贷 120，总计相等）且不重复生成。
+- 运行方式：`./mvnw -B clean package`（测试阶段自动执行，需本机 Docker 可拉取/已有 `postgres:16` 镜像，不依赖本机已装 PostgreSQL）；也可 `./mvnw -B -pl huoling-admin -am test -Dtest=WmsStockIntegrationTests,FinSettlementIntegrationTests -Dsurefire.failIfNoSpecifiedTests=false` 单独运行。
+- 2026-12-20 实测：`mvnw -B clean package` 全量构建成功，`huoling-admin` 共 13 个集成测试全部通过（0 失败 / 0 错误）：`AuthIntegrationTests` 4 个、`WmsStockIntegrationTests` 4 个、`FinSettlementIntegrationTests` 5 个；生成对应 `huoling-admin/target/surefire-reports/TEST-*.xml`。
+- 覆盖范围包括登录/鉴权冒烟、WMS 手工出入库与库存/成本、FIN 收款核销与凭证生成的成功与失败分支；`docs/reference/development.md` 提到的 `EcomTests`、`EcomProfitFinanceTests`、`AiDemoContracts`、`ForecastEngineTest` 等 ecom/scm/ai 业务测试在当前检出中仍不存在，文档中“测试 …”的表述大多已经过时。
 
-因此：**不要用 `./mvnw test` 的绿色结果证明业务正确。** 当前自动化测试仅覆盖登录与鉴权冒烟，业务规则仍需编译 + 启动 + 手工调用接口 + 前端构建验证；重要业务改动应先补齐对应测试。
+因此：**不要用 `./mvnw test` 的绿色结果证明业务全部正确。** 当前自动化测试覆盖登录/鉴权、WMS 库存/成本、FIN 收款核销/凭证生成，ecom/scm/ai/审批流/多租户等业务规则仍需按风险补齐测试或手工调用接口验证；重要业务改动应先补齐对应测试。
 
 ## 5. 可重复的本地验证步骤
 
