@@ -1,6 +1,6 @@
 # 验证与测试策略（决定记录）
 
-> 决定日期：2026-12-15。背景见 [01-baseline.md](01-baseline.md) 与 [04-risks.md](04-risks.md)：当前仓库没有测试源码，文档中的 H2 免库验证路径也不可用。用户授权由接手方确定后续验证与测试口径。
+> 决定日期：2026-12-15。背景见 [01-baseline.md](01-baseline.md) 与 [04-risks.md](04-risks.md)：当时仓库没有测试源码，文档中的 H2 免库验证路径也不可用。用户授权由接手方确定后续验证与测试口径。2026-12-20 已新增登录/鉴权冒烟测试基线（`AuthIntegrationTests`，Testcontainers 一次性 PostgreSQL 16），下列策略继续适用。
 
 ## 1. 后端验证方式：以真实 PostgreSQL 16 为准
 
@@ -77,5 +77,6 @@
 
 - **已完成（2026-12-15）：** `scripts/verify-local.ps1` 默认完整模式通过：真实 PostgreSQL 16 + Redis 7 + `bootRun`（18080）+ 登录及核心接口 + 前端构建 + 自动清理；`-UseMemoryCache -SkipWebBuild` 轻量模式也通过。脚本首次验收暴露并修复了两个环境时序/兼容问题：Windows PowerShell 5.1 脚本编码，以及 PostgreSQL 初始化临时服务到正式 TCP 服务的切换等待。
 - **已迁移（2026-12-20）：** 后端构建工具由 Gradle 全部切到 Maven Wrapper（`mvnw` / `mvnw.cmd`，Maven 3.9.9），`scripts/verify-local.ps1` 的后端启动命令改为 `mvnw.cmd -B -pl huoling-admin -am test-compile spring-boot:run`；Android 壳工程 `huoling-mp/android` 保留 Gradle。
+- **已新增（2026-12-20）：** `huoling-admin/src/test/java/com/huoling/erp/AuthIntegrationTests.java` 与 `PostgresIntegrationTestSupport.java`，通过 Testcontainers 启动一次性 PostgreSQL 16 并导入 `sql/init.sql`，覆盖 `/auth/config`、管理员登录、`/auth/info`、`/auth/menus`、错误密码和未登录 401；`./mvnw -B clean package` 实测 4/4 通过并生成 `huoling-admin/target/surefire-reports/TEST-com.huoling.erp.AuthIntegrationTests.xml`。业务模块自动化测试仍按风险逐步补。
 - **已完成（2026-12-15）：** 接手文档与脚本已放在独立分支 `chore/handover-baseline` 并推送到 `origin`，写入流程验证通过；只提交了本次新增文档与脚本，没有修改业务代码，没有把原有未跟踪的 `AGENTS.md` 混入提交。该分支等待审阅/合并。
 - 第一次真正的业务修改到来时，再按风险等级决定测试补齐范围。

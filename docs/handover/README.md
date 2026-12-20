@@ -9,8 +9,8 @@
 - **本地工具齐全，不需要安装软件。** JDK 21、Node 24、Maven Wrapper（`mvnw`，Maven 3.9.9）、Docker 和 `postgres:16` 镜像本机都有。
 - **前端基线可用。** `huoling-web` 的生产构建通过，开发服务器和 `/api` 代理也能正常访问。
 - **后端能在真实 PostgreSQL 上启动。** 用一次性 PostgreSQL 16（并验证了 Redis 7 缓存路径）启动 `bootRun`，登录和用户信息接口均通过。
-- **文档宣称的 H2 免库验证方式在当前检出中不可用。** 原 Gradle 的 `bootTestRun` 会以 `dev` 配置尝试连接本机 PostgreSQL 并失败，迁移到 Maven 后没有恢复该路线。仓库里没有任何测试源码、测试资源或 H2 配置。
-- **当前没有自动化测试保护。** `.\mvnw.cmd test` 虽然返回成功，但没有运行任何测试，也没有生成测试报告。
+- **文档宣称的 H2 免库验证方式在当前检出中不可用。** 原 Gradle 的 `bootTestRun` 会以 `dev` 配置尝试连接本机 PostgreSQL 并失败，迁移到 Maven 后没有恢复该路线。H2 免库启动所需的 H2 数据源、schema 与测试资源配置仍不存在。
+- **已有最小自动化测试基线。** 2026-12-20 在 `huoling-admin/src/test` 下新增 `AuthIntegrationTests`：用 Testcontainers 一次性 PostgreSQL 16 + `sql/init.sql` 启动真实 Spring 上下文，覆盖 `/auth/config`、管理员登录、`/auth/info`、`/auth/menus`、错误密码与未登录 401；4/4 通过。业务规则测试仍缺，见 [01-baseline.md](01-baseline.md) 第 4 节。
 
 已确定并固化的验证口径见 [05-verification-policy.md](05-verification-policy.md)：后端以 PostgreSQL 16 + Redis 7 为标准验证环境，最小门禁是 `./scripts/verify-local.ps1`；它不能替代业务规则测试，测试按风险分级补齐。
 
@@ -33,7 +33,7 @@
 
 2. **`sql/init.sql` 是破坏性初始化脚本。** 它包含 193 条 `DROP TABLE IF EXISTS`，已验证会创建 148 张业务表。只允许在空库或一次性本地库执行，禁止对需要保留数据的库执行。
 
-3. **不要相信“测试通过”的假绿。** 当前检出没有 `src/test` 源码目录，`mvnw test` 成功不代表业务被验证过。改动后至少做编译、启动、调用改动接口和前端构建的手工验证；能补测试时优先补测试。
+3. **测试通过只代表已覆盖的部分。** `./mvnw test` 现在会实际运行 `AuthIntegrationTests`（需要 Docker 与 `postgres:16` 镜像），但只覆盖登录/鉴权冒烟，不代表业务被验证过。改动后仍需编译、启动、调用改动接口和前端构建验证；能补对应测试时优先补测试。
 
 4. **功能权限、数据权限、多租户是三套不同机制。** 接口用 `@PreAuthorize("@ss.hasPerm('...')")`，前端按钮用 `v-perm`，租户过滤由 MyBatis-Plus 租户插件自动追加，数据权限用 `@DataPermission`。新增或修改列表/查询时要逐一考虑，尤其不要绕过租户条件。
 
@@ -52,7 +52,7 @@
 
 已在 2026-12-15 验证：前端生产构建、Vite 开发服务器、`/api` 代理、后端连接临时 PostgreSQL 启动、`admin` 登录、`/auth/info`、`/auth/menus`、Flowable 自动建表。
 
-尚未验证：自动化测试（当前不存在）、小程序构建（本机 `huoling-mp` 的 `node_modules` 缺一个依赖）、各业务模块的实际业务流程，以及 Docker Compose 整栈。
+尚未验证：业务模块的自动化测试（目前只有登录/鉴权冒烟）、小程序构建（本机 `huoling-mp` 的 `node_modules` 缺一个依赖）、各业务模块的实际业务流程，以及 Docker Compose 整栈。
 
 `scripts/verify-local.ps1` 的默认完整模式已在本机通过（一次性 PostgreSQL 16 + Redis 7 + 后端 18080 + 登录/接口 + 前端构建）；`-UseMemoryCache -SkipWebBuild` 的轻量模式也通过。Redis 基础路径已包含在完整模式内。
 
