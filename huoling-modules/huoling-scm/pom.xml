@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.huoling</groupId>
+        <artifactId>huoling-erp</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>huoling-scm</artifactId>
+    <packaging>jar</packaging>
+    <description>供应链管理：采购、销售、请购询价报价、发货、供应商与客户</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.huoling</groupId>
+            <artifactId>huoling-wms</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+</project>

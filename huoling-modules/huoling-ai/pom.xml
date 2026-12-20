@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.huoling</groupId>
+        <artifactId>huoling-erp</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>huoling-ai</artifactId>
+    <packaging>jar</packaging>
+    <description>智能：国产大模型（OpenAI 兼容协议）客户端、按租户的模型配置与用量、AI 问数对话，以及业务模块 AI 能力（framework/ai）的注册表</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.huoling</groupId>
+            <artifactId>huoling-framework</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- 智能录入：提取 PDF 中的文字（与 system 模块的打印使用同一版本） -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+        </dependency>
+    </dependencies>
+</project>

@@ -27,11 +27,18 @@
 
 ## 技术栈
 
-后端 Java 21 + Spring Boot 4.1 + Spring Security + MyBatis-Plus + Flowable + JasperReports；数据使用 PostgreSQL 16+ 与 Redis；前端 Vue 3.5 + Vite 7 + Ant Design Vue 4.2；移动端 uni-app（微信小程序 + 安卓 App）。
+后端 Java 21 + Spring Boot 4.1 + Spring Security + MyBatis-Plus + Flowable + JasperReports，Maven 多模块（`mvnw`）；数据使用 PostgreSQL 16+ 与 Redis；前端 Vue 3.5 + Vite 7 + Ant Design Vue 4.2；移动端 uni-app（微信小程序 + 安卓 App）。
 
 ## 快速开始
 
-需要 JDK 21 与 Node 20+。后端依赖 PostgreSQL 16 与 Redis（当前检出没有可用的 H2 免数据库路径），完整本地验证口径见 [docs/handover/05-verification-policy.md](docs/handover/05-verification-policy.md)，最小门禁是 `./scripts/verify-local.ps1`。前端启动：
+需要 JDK 21 与 Node 20+。后端依赖 PostgreSQL 16 与 Redis（当前检出没有可用的 H2 免数据库路径），完整本地验证口径见 [docs/handover/05-verification-policy.md](docs/handover/05-verification-policy.md)，最小门禁是 `./scripts/verify-local.ps1`。后端用仓库自带的 Maven Wrapper 构建与启动：
+
+```bash
+./mvnw -pl huoling-admin -am spring-boot:run   # 启动后端（Windows：.\mvnw.cmd -pl huoling-admin -am spring-boot:run）
+./mvnw -B clean package                        # 打包：huoling-admin/target/huoling-erp.jar
+```
+
+前端启动：
 
 ```bash
 cd huoling-web && npm install && npm run dev    # 前端：http://localhost:5173

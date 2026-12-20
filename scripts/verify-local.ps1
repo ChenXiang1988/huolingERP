@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Huoling ERP local smoke verification: disposable PostgreSQL 16 + Redis 7 +
-  bootRun + login/core endpoints + frontend build.
+  spring-boot:run + login/core endpoints + frontend build.
 
 .DESCRIPTION
   Uses disposable Docker containers only; never connects to an existing database.
@@ -30,7 +30,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$gradlew = Join-Path $root 'gradlew.bat'
+$mvnw = Join-Path $root 'mvnw.cmd'
 
 function Write-Step([string]$Message) {
     Write-Host "[verify] $Message" -ForegroundColor Cyan
@@ -104,7 +104,7 @@ $baseUrl = "http://127.0.0.1:$ServerPort/api"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
 try {
-    if (-not (Test-Path -LiteralPath $gradlew)) { throw "Gradle Wrapper not found: $gradlew" }
+    if (-not (Test-Path -LiteralPath $mvnw)) { throw "Maven Wrapper not found: $mvnw" }
     $resolvedJava = Resolve-Jdk21 -Requested $JavaHome
     $env:JAVA_HOME = $resolvedJava
     Write-Step "JDK 21: $resolvedJava"
@@ -201,9 +201,9 @@ try {
     }
 
     $cacheMode = if ($UseMemoryCache) { 'memory' } else { 'redis' }
-    Write-Step "Starting backend bootRun (port $ServerPort, cache $cacheMode) ..."
+    Write-Step "Starting backend spring-boot:run (port $ServerPort, cache $cacheMode) ..."
     $backendProc = Start-Process -FilePath $env:ComSpec `
-        -ArgumentList '/d /c gradlew.bat bootRun --console=plain' `
+        -ArgumentList '/d /c mvnw.cmd -B -pl huoling-admin -am test-compile spring-boot:run' `
         -WorkingDirectory $root -PassThru -WindowStyle Hidden `
         -RedirectStandardOutput $backendOut -RedirectStandardError $backendErr
 
@@ -285,9 +285,9 @@ try {
                 Stop-Process -Id $listener.OwningProcess -Force -ErrorAction SilentlyContinue
             }
             Start-Sleep -Milliseconds 600
-            if (-not $backendProc.HasExited) {
-                Stop-Process -Id $backendProc.Id -Force -ErrorAction SilentlyContinue
-            }
+            # Kill the whole process tree started by cmd /c mvnw.cmd
+            # (cmd -> Maven JVM -> forked Spring Boot JVM).
+            $null = Invoke-Native -FilePath 'taskkill.exe' -Arguments @('/PID', "$($backendProc.Id)", '/T', '/F')
         } catch { }
     }
 

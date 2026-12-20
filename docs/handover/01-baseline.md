@@ -9,7 +9,7 @@
 | --- | --- |
 | JDK | JDK 17.0.14 在 `PATH` 且是默认 `JAVA_HOME`；**JDK 21.0.13.1（Temurin）已安装在** `C:\Users\MartinCX\java\jdk-21.0.13.1+2`，`javac` 也是 21 |
 | Node / npm | Node `v24.15.0`、npm `11.12.1`，满足 `huoling-web` 的 Vite 7.3.7 与 vue-i18n 11.4.12 引擎要求 |
-| Gradle | 项目 Wrapper 使用 Gradle `9.7.1`；本机缓存中已有该发行包。`gradlew --version` 在 JDK 21 下成功 |
+| Maven | 后端使用 Maven Wrapper（`mvnw` / `mvnw.cmd`，Maven `3.9.9`）；本机 `~/.m2/wrapper` 中已有该发行包。`mvnw.cmd -v` 在 JDK 21 下成功。Android 壳工程 `huoling-mp/android` 沿用 Gradle Wrapper |
 | Docker | Docker Desktop 29.9.2 已安装；验证前未运行，验证时启动后可用，验证结束已恢复停止 |
 | 数据库镜像 | 本机已有 `postgres:16` 镜像；数据库未安装为本机服务 |
 | 磁盘 / 内存 | D 盘可用约 403 GB；内存约 31.7 GB |
@@ -40,7 +40,7 @@ npm run build
 
 ### 2.3 后端真实启动、登录：通过（使用真实 PostgreSQL）
 
-验证方式不是文档里的 `bootTestRun`，而是：
+验证方式不是文档里的 `bootTestRun`（H2 路线当前不可用），而是：
 
 1. 用 `postgres:16` 启动一次性容器，仅监听 `127.0.0.1:15432`，把 `sql/init.sql` 挂载为初始化脚本；
 2. 初始化完成后确认：148 张表、`sys_user` 2 行、`admin` 存在、`sys_role` 8 行；
@@ -53,7 +53,7 @@ $env:DB_USERNAME = 'huoling'
 $env:DB_PASSWORD = '<临时数据库密码>'
 $env:HUOLING_CACHE_TYPE = 'memory'
 $env:HUOLING_ECOM_DEMO_DATA = 'false'
-.\gradlew.bat bootRun --console=plain
+.\mvnw.cmd -B -pl huoling-admin -am spring-boot:run
 ```
 
 结果：约 12.3 秒启动成功，Spring Boot 4.1.1，Tomcat 8080，context path `/api`；Hikari 连上 PostgreSQL；Flowable 自动创建 30 张 `act_*` 表。启动后有 MyBatis-Plus 关联实体无主键告警和 Spring Security 生成默认密码告警，但服务正常。
@@ -70,24 +70,24 @@ $env:HUOLING_ECOM_DEMO_DATA = 'false'
 
 ## 3. 文档中的 H2 路线：当前失败
 
-`README.md`、`AGENTS.md`、`docs/reference/development.md` 和 `huoling-admin/build.gradle` 都声称 `./gradlew bootTestRun` 使用 H2 内存库和内存缓存，但当前检出实际：
+`README.md`、`AGENTS.md`、`docs/reference/development.md` 和原 `huoling-admin/build.gradle` 都声称 `bootTestRun` 使用 H2 内存库和内存缓存，但当前检出实际：
 
-- 执行 `.\gradlew.bat bootTestRun --console=plain` 时激活的是 `dev` profile；
+- 在 Gradle 时期执行 `.\gradlew.bat bootTestRun --console=plain` 时激活的是 `dev` profile；
 - 启动走到 Hikari/Flowable 初始化时连接 `localhost:5432` 被拒绝，任务失败（退出码 1，约 11 秒）；
 - 没有 `huoling-admin/src/test`、`src/test/resources` 或任何 `application-test.yml`；
-- `huoling-admin/build.gradle` 仅有 `testRuntimeOnly libs.h2`，没有找到 H2 的 JDBC URL、schema 初始化脚本或内存缓存配置；
-- `settings.gradle` 虽然引入 foojay JDK 工具链解析，但这与测试数据源配置无关。
+- 原 `huoling-admin/build.gradle` 仅有 `testRuntimeOnly libs.h2`，没有找到 H2 的 JDBC URL、schema 初始化脚本或内存缓存配置；迁移后的 `huoling-admin/pom.xml` 同样只有 `test` 范围的 `h2` 依赖；
+- 原 `settings.gradle` 虽然引入 foojay JDK 工具链解析，但这与测试数据源配置无关。
 
 **结论：不是本机缺 H2 软件，而是项目当前提交缺少让它用 H2 启动的配置/资源。** 在恢复测试资源或补齐配置前，请使用真实 PostgreSQL 路线验证后端。不要在不明就里的情况下把 `bootTestRun` 失败当作环境问题反复重装软件。
 
 ## 4. 自动化测试现状
 
 - 仓库没有任何 `src/test` 目录或 `*Test.java` 文件，`git ls-files` 也查不到测试文件；
-- `.\gradlew.bat test --continue --console=plain` 显示 `BUILD SUCCESSFUL`（16 秒），但全仓找不到 `TEST-*.xml` 报告，多个模块显示 `NO-SOURCE`；
+- 在 Gradle 时期 `.\gradlew.bat test --continue --console=plain` 显示 `BUILD SUCCESSFUL`（16 秒），但全仓找不到 `TEST-*.xml` 报告，多个模块显示 `NO-SOURCE`；迁移后 `./mvnw test` 同样没有测试源码可运行；
 - `docs/reference/development.md` 提到的 `EcomTests`、`EcomProfitFinanceTests`、`AiDemoContracts`、`ForecastEngineTest` 等测试文件/目录在当前检出中不存在；文档中“测试 …”的表述大多已经过时或对应未纳入当前仓库的代码；
 - `huoling-framework` 有一个 `compileTestJava` 执行记录，但没有测试源码目录和测试结果，不能据此认为有测试通过。
 
-因此：**不要用 `gradlew test` 的绿色结果证明改动正确。** 当前最可靠的验证是编译 + 启动 + 手工调用接口 + 前端构建；若要做重要业务改动，建议先决定是否补齐测试基础设施。
+因此：**不要用 `./mvnw test` 的绿色结果证明改动正确。** 当前最可靠的验证是编译 + 启动 + 手工调用接口 + 前端构建；若要做重要业务改动，建议先决定是否补齐测试基础设施。
 
 ## 5. 可重复的本地验证步骤
 
@@ -104,7 +104,7 @@ $env:HUOLING_ECOM_DEMO_DATA = 'false'
    ```
 
    等初始化真正完成：`docker exec huoling-dev-pg psql -U huoling -d huoling_erp -tAc "SELECT count(*) FROM sys_user WHERE username='admin';"` 返回 1 再启动后端。`pg_isready` 可能在初始化数据写入前就已经可用。
-3. 设置第 2.3 节的数据库环境变量，执行 `.\gradlew.bat bootRun --console=plain`。如用真实 Redis，可不设 `HUOLING_CACHE_TYPE=memory`；内存缓存只适合本地单实例验证。`HUOLING_ECOM_DEMO_DATA=false` 用于跳过演示数据（本次验证采用）。
+3. 设置第 2.3 节的数据库环境变量，执行 `.\mvnw.cmd -B -pl huoling-admin -am spring-boot:run`。如用真实 Redis，可不设 `HUOLING_CACHE_TYPE=memory`；内存缓存只适合本地单实例验证。`HUOLING_ECOM_DEMO_DATA=false` 用于跳过演示数据（本次验证采用）。
 4. 另开终端运行前端：`cd huoling-web; npm run dev -- --host 127.0.0.1`，访问 `http://127.0.0.1:5173`。
 5. 验证完成后关闭 Gradle/Java、Vite 和临时数据库容器，删除临时密码文件。
 

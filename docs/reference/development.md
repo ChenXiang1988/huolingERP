@@ -43,12 +43,12 @@ dev 环境默认连接本机 PostgreSQL `localhost:5432/huoling_erp`（postgres 
 ```bash
 psql -U postgres -c "CREATE DATABASE huoling_erp"
 psql -U postgres -d huoling_erp -f sql/init.sql   # 注意：会删除并重建全部表
-./gradlew bootRun
+./mvnw -pl huoling-admin -am spring-boot:run
 ```
 
 Docker 部署：`docker/` 目录提供后端、前端（Nginx）镜像的 Dockerfile 和 `docker-compose.yml`（PostgreSQL + Redis + 后端 + 前端），`cd docker && cp .env.example .env && docker compose up -d --build` 一键启动；`./docker/build.sh` 构建、推送镜像。
 
-打包：`./gradlew build` 生成 `huoling-admin/build/libs/huoling-erp.jar`，`java -jar huoling-erp.jar --spring.profiles.active=prod` 运行。不装 PostgreSQL / Redis 时 `./gradlew bootTestRun` 用 H2 内存库和内存缓存启动。
+打包：`./mvnw -B clean package` 生成 `huoling-admin/target/huoling-erp.jar`，`java -jar huoling-erp.jar --spring.profiles.active=prod` 运行。当前检出没有可用的 H2 免数据库启动路径（原 `bootTestRun` 缺少 H2 配置与 schema），本地验证使用 PostgreSQL 16 + Redis 7，见 [docs/handover/05-verification-policy.md](../handover/05-verification-policy.md)。
 
 ### 多环境配置
 
@@ -409,7 +409,7 @@ public void onOrderApproved(FlowFinishedEvent e) {
 
 ## 跨境电商
 
-代码在 `modules/ecom`（Gradle 模块 `huoling-modules/huoling-ecom`，依赖 fin、scm、wms），前端 `views/ecom`、`api/ecom`、`components/ecom`（`StoreSelect`、`ChannelSelect` 等），语言包 `locales/<语言>/ecom.js`、`ecomOrder.js`、`ecomReport.js`。电商功能分布在顶部的四个模块和两个原有模块中（页面地址统一为 `/ecom/<页面>`，模块只是导航上的归类，移动菜单不改地址）：
+代码在 `modules/ecom`（Maven 模块 `huoling-modules/huoling-ecom`，依赖 fin、scm、wms），前端 `views/ecom`、`api/ecom`、`components/ecom`（`StoreSelect`、`ChannelSelect` 等），语言包 `locales/<语言>/ecom.js`、`ecomOrder.js`、`ecomReport.js`。电商功能分布在顶部的四个模块和两个原有模块中（页面地址统一为 `/ecom/<页面>`，模块只是导航上的归类，移动菜单不改地址）：
 
 | 模块（菜单 ID） | 侧边栏分组 |
 |---|---|
@@ -789,7 +789,7 @@ public void onOrderApproved(FlowFinishedEvent e) {
 | 部分 | 说明 |
 | --- | --- |
 | 框架 | `DemoContributor`（组成部分，`order` 从小到大执行，`key` 用于日志与进度）、`DemoContext`（固定种子的随机数、基准日 `today`、历史天数 `days` = 120、组成部分之间的共享值，键见 `DemoKeys`：店铺、物料、在线商品、本地仓 / 平台仓 / 不良品仓、物流渠道、供应商、运营用户、订单 ID）。`DemoDataService` 收集全部 `DemoContributor` Bean，每个在自己的事务（`TransactionTemplate`）中执行，失败记录日志和进度、继续后面的部分；当前租户已有 `DEMO-` 开头的店铺或正在生成时拒绝（`ecom.error.demo.generated` / `running`）；进度按租户保存在内存中（单实例）。逐条处理、一条失败不影响其他的作业（审核、打单发货、退货、结算导入与确认、回款）用 `DemoTx` 在独立的新事务中执行 |
-| 触发 | `POST /ecom/demo/generate`（`ecom:demo:generate`，菜单按钮 5700，超级管理员、电商运营，`@OperLog`；`DemoDataJob.generateAsync` 以发起人身份异步执行，`@Async` 传递租户，异步线程中设置登录用户和默认语言）、`GET /ecom/demo/status`（`ecom:dashboard:list`）。电商看板本月和今天都没有订单时显示「生成演示数据」入口（`components/ecom/DemoDataBanner.vue`：确认 → 后台生成 → 显示进度 → 完成后刷新看板，语言包 `ecomDemo.js`）。配置 `huoling.ecom.demo-data.auto-generate`（环境变量 `HUOLING_ECOM_DEMO_DATA`，默认 false）为 true 时，应用启动完成后在后台线程中以平台租户（单租户模式即当前库）管理员的身份生成一次，已有则跳过；`huoling-admin/build.gradle` 给 `bootTestRun` 设置了该系统属性（本地体验自动生成），`test` 任务不设置；docker 的 `.env.example` / `docker-compose.yml` 有同名变量 |
+| 触发 | `POST /ecom/demo/generate`（`ecom:demo:generate`，菜单按钮 5700，超级管理员、电商运营，`@OperLog`；`DemoDataJob.generateAsync` 以发起人身份异步执行，`@Async` 传递租户，异步线程中设置登录用户和默认语言）、`GET /ecom/demo/status`（`ecom:dashboard:list`）。电商看板本月和今天都没有订单时显示「生成演示数据」入口（`components/ecom/DemoDataBanner.vue`：确认 → 后台生成 → 显示进度 → 完成后刷新看板，语言包 `ecomDemo.js`）。配置 `huoling.ecom.demo-data.auto-generate`（环境变量 `HUOLING_ECOM_DEMO_DATA`，默认 false）为 true 时，应用启动完成后在后台线程中以平台租户（单租户模式即当前库）管理员的身份生成一次，已有则跳过；docker 的 `.env.example` / `docker-compose.yml` 有同名变量，本地启动时通过该环境变量开启（原 Gradle `bootTestRun` 自动开启演示数据的默认值随 Gradle 迁移一并移除） |
 | 基础组成部分（order 0–99） | `setup`(0)：近 6 个月的币种汇率（已有的不改）、品牌与站点字典（`DictLookup.ensureBusinessValue`）、仓库（深圳国内发货仓、亚马逊 FBA 美 / 德 / 日仓、美国海外仓、不良品仓）、头程货代与物流渠道（头程空派 / 海派，尾程云途 / 4PX / DHL / 虾皮 SLS，含费率）、启用德 / 日 / 新 / 美的内置税率；`users`(5)：3 个电商运营演示账号和 1 个会计账号 `demo_finance`（`UserAccountProvisioner.create(…, roleCodes)`，初始密码为系统参数「初始密码」，超出租户账号上限时不建、店铺负责人改为当前用户）；`catalog`(10)：两级物料分类、4 个品牌、40 个商品（规格、重量尺寸写在备注、参考成本、零售价、条码、安全库存），每个商品用 Java2D 画一张示意图（`DemoImages`：渐变底 + 品类图标 + 英文首字母 + 品牌）走物料图片上传，6 家供应商与供货价；`stores`(20)：10 个店铺（编码 `DEMO-`，见 `DemoCatalog.STORES`），授权状态有已授权 / 需重新授权（写一条失败的授权日志）/ 未授权，授权信息是明显的占位值，接口地址指向本机不可用端口 `http://127.0.0.1:9`、沙箱、关闭自动同步订单与库存回传，定时任务不会访问真实平台；`listings`(25)：各店铺在线商品（FBA / 海外仓 SKU、自发货 SKU、多件装、3 个组合商品、同款不同色共用父商品），少量下架 / 信息不完整，以及 8 个未配对 SKU（SKU 配对中心与异常订单演示）；`plan`(30)：在内存中生成订单计划（`DemoOrderPlan`：增长趋势、周末效应、会员日等大促峰值，FBA / 自发货 / 海外仓混合，多币种，今天截止到当前时刻）并按库存周期统计各仓需求；`purchase`(35)：按需求给国内仓备货（每家供应商三批已入库的采购订单，一张部分到货、一张在途）；`inbound`(40)：每个平台仓三批已签收的头程货件（签收日为各周期开始，费用分摊为单件头程成本）和两批在途货件，发货计划（草稿、已确认、已生成货件）；`orders`(50)：见下行；`order-ops`(55)：近三天的自发货订单经真实流程审核（生成包裹 / 缺货）、填写运单号、包裹发货（逐单出库、回传）、挂起；`returns`(60)：约 3% 的已发货订单退货退款（退回原仓 / 不良品仓、仅退款、各种进度）；`settlements`(65)：亚马逊三站双周结算、TikTok 双周、虾皮马来月结（经结算报告导入：订单收入、佣金、FBA 配送费、退款、退货处理费，与不挂订单的仓储费、订阅费等），除最近一期外已确认并生成收款单，较早的登记了回款到账；`planning`(70)：每日库存快照（按出入库单的业务日期回推 120 天，只读查询 `EcomDemoMapper`）、平台库存报告（少量差异）、补货设置、销量预测（含一个大促事件）、采购计划（草稿 / 已审核 / 已下单）、自定义费用映射；`ads`(80)：亚马逊 SP 广告活动 / 广告组 / 投放、120 天活动与投放报告、活动 × SKU 日报（三层一致）、搜索词、规则与执行日志、分时策略；`cs`(90)：买家消息会话（虾皮、TikTok）、评价与 Feedback、请求评价记录、回复模板、售后工单（关联退货单与补发订单） |
 | 财务凭证 | `finance`(95)：租户还没有科目期初时录入期初（银行存款 / 实收资本 300 万），账期已到的采购应付按供应商付款，每月日常费用（房租、工资、水电、办公费，费用支出单确认时生成凭证），再用财务模块「按单据生成凭证」（`FinBillService.generateVouchers` / `FinSettlementService.generateVouchers`，取数 `unvoucheredIds`）给演示期间的应收应付（采购入库、销售出库 / 退货、运费等）和收付款（含供应商付款、平台结算收款）生成凭证，科目按凭证科目设置（演示商品分类放在内置「成品」下，存货为库存商品）。`finance-close`(9900，在所有组成部分之后)：给其他组成部分后来写入的单据补生成凭证，逐月成本核算生成成本结转凭证（核算后的期间不能再办理出入库，所以放在最后），再以会计演示账号 `demo_finance`（制单人不能审核自己的凭证）把演示期间未审核的凭证审核并记账，不结账。总账、科目余额表、明细账、资产负债表（平衡）、利润表、现金流量表、经营分析都有数据；平台费用按结算周期结束日确认为销售费用；`finance-close` 另按月生成跨境物流费（头程货件费用 + 自发货尾程运费）和平台广告费的费用支出单（销售费用），最近一个月利润率约 20% |
 | 订单写入 | 三天前的历史订单走批量写入路径（与 `EcomOrderService.saveDraft` 同样的字段与口径：汇率、佣金估算、税率、在线商品匹配与组合展开、利润，只是不逐单查重、不执行审单规则），已发货的按「店铺 × 仓库 × 发货日」（28 天前按周）汇总生成销售出库（直接开单，同一物料合并一行、单价为加权平均），出库成本按物料成本单价分摊回订单行和组合组件；平台仓订单的物流成本按头程单件成本、亚马逊 FBA 配送费按件数与重量估算，自发货订单的物流成本按渠道费率试算，利润用 `EcomOrderService.computeProfit`。历史订单之后建立审单规则（大额人工审核、东南亚走 SLS、高货值走 DHL、美国走云途、其他走 4PX，带截单时间），再经 `saveDraft` 写入近期订单（规则生效）。库存按订单计划备货，任何日期的结存都不为负；缺货演示物料（智能喂食器）只备历史需求，近期订单审核时缺货 |
@@ -914,7 +914,7 @@ public void onOrderApproved(FlowFinishedEvent e) {
 
 ## 智能（AI）
 
-代码在 `modules/ai`（Gradle 模块 `huoling-modules/huoling-ai`，**只依赖 huoling-framework**），业务模块向 AI 提供能力的契约在 `framework/ai`；前端 `views/ai`、`api/ai`、`utils/sse.js`（POST + SSE 读取）、`utils/markdown.js`（marked + DOMPurify）。顶部模块「智能」（`/ai`，菜单 ID 16）：AI 问数（`ai:chat:use`）、智能录入、数据整理、智能报告、AI 设置（`ai:config:list` / `ai:config:edit`）。
+代码在 `modules/ai`（Maven 模块 `huoling-modules/huoling-ai`，**只依赖 huoling-framework**），业务模块向 AI 提供能力的契约在 `framework/ai`；前端 `views/ai`、`api/ai`、`utils/sse.js`（POST + SSE 读取）、`utils/markdown.js`（marked + DOMPurify）。顶部模块「智能」（`/ai`，菜单 ID 16）：AI 问数（`ai:chat:use`）、智能录入、数据整理、智能报告、AI 设置（`ai:config:list` / `ai:config:edit`）。
 
 只接国产大模型：DeepSeek、通义千问（阿里云百炼兼容模式）、智谱 GLM、Kimi、豆包（火山方舟），以及其他兼容 OpenAI 协议的服务（私有化部署等，服务商选「其他」）。它们都兼容 **OpenAI Chat Completions 协议**，项目没有引入任何官方 SDK，由 `OpenAiCompatibleClient`（JDK HttpClient + Jackson）实现用到的部分。
 
@@ -1242,15 +1242,14 @@ const ai = useAiPrefill('supplier', (data) => drawer.openCreate(data), () => dra
 
 ## 目录结构
 
-Gradle 多模块项目，Java 包名与模块一一对应（`com.huoling.erp.common`、`com.huoling.erp.framework`、`com.huoling.erp.modules.<模块>`）：
+Maven 多模块项目，Java 包名与模块一一对应（`com.huoling.erp.common`、`com.huoling.erp.framework`、`com.huoling.erp.modules.<模块>`）：
 
 ```
 huoling-ecom
-├── settings.gradle             模块清单
-├── gradle
-│   ├── libs.versions.toml      依赖版本目录，各模块通过 libs.xxx 引用
-│   ├── build-logic             构建约定插件 huoling.java-conventions（Java 21、Spring Boot BOM、Lombok、编译参数、JUnit 5）
-│   └── wrapper
+├── pom.xml                     聚合与父工程：模块清单、dependencyManagement 版本、公共编译约定（Java 21、Spring Boot BOM、Lombok、-parameters、JUnit 5）
+├── mvnw / mvnw.cmd             Maven Wrapper 入口（无需预装 Maven）
+├── .mvn/wrapper                Wrapper 配置（Maven 3.9.9）
+├── 各模块 pom.xml              每个模块的依赖声明（huoling-common、huoling-framework、huoling-modules/*、huoling-admin）
 ├── huoling-common                通用层：与业务无关、可被任何模块引用
 │   └── common
 │       ├── base                BaseEntity（id、创建/更新时间）、TreeEntity（树形实体：parentId、sort、children）
@@ -1305,7 +1304,7 @@ huoling-ecom
 以「订单」模块 `order` 为例：
 
 1. **后端**：新建模块 `huoling-modules/huoling-order`。
-   - `settings.gradle` 的模块清单里加 `'order'`；`huoling-order/build.gradle` 应用 `id 'huoling.java-conventions'`，依赖 `api project(':huoling-framework')`（需要其他业务模块时再加对应的 `project(...)`，不能形成循环）；`huoling-admin/build.gradle` 里加 `implementation project(':huoling-modules:huoling-order')`。
+   - 根 `pom.xml` 的 `<modules>` 里加 `<module>huoling-modules/huoling-order</module>`；新建 `huoling-order/pom.xml` 继承根父工程，依赖 `huoling-framework`（需要其他业务模块时再加对应模块，不能形成循环）；`huoling-admin/pom.xml` 里加对 `huoling-order` 的依赖。
    - 代码放在 `src/main/java/com/huoling/erp/modules/order/{controller,service,mapper,entity,dto}`。实体继承 `common.base.BaseEntity`，Mapper 继承 `BaseMapper`，会被 `@MapperScan("com.huoling.erp.modules.*.mapper")` 自动扫描。
    - 自定义 SQL 写在本模块的 `src/main/resources/mapper/order/*.xml`。
    - 新增了缓存前缀时，在 `CacheMonitorService.CACHES` 里登记，才会出现在「缓存监控」中。

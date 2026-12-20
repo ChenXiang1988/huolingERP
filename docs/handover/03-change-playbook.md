@@ -1,7 +1,7 @@
 # 常见改动操作手册
 
 > 目的：把“要改什么”落到具体文件，并给出最小验证闭环。  
-> 前提：当前仓库没有自动化测试，且 `bootTestRun` 的 H2 路线不可用；验证命令以 [01-baseline.md](01-baseline.md) 为准。  
+> 前提：后端已从 Gradle 迁到 Maven（`./mvnw`）；当前仓库没有自动化测试，且 `bootTestRun` 的 H2 路线不可用；验证命令以 [01-baseline.md](01-baseline.md) 为准。  
 > 详细规范请优先查 `docs/reference/development.md`（尤其是「权限模型」「SaaS 多租户」「数据权限」「数据访问规范」「单据开发的公共组件」「新增一个业务模块」）。
 
 ## 0. 每次改动前的准备
@@ -51,7 +51,7 @@
 
 ## 4. 新增业务表或跨模块功能
 
-- 新业务模块的完整脚手架步骤见 `docs/reference/development.md` 的「新增一个业务模块」（约 1303–1333 行）：`settings.gradle`、模块 `build.gradle`（应用 `huoling.java-conventions` 并声明项目依赖）、`huoling-admin/build.gradle` 引入、`controller/service/mapper/entity/dto`、mapper XML、前端 api/views、菜单权限。
+- 新业务模块的完整脚手架步骤见 `docs/reference/development.md` 的「新增一个业务模块」：根 `pom.xml` 的 `<modules>` 登记模块、新建模块 `pom.xml`（继承根父工程并声明项目依赖）、`huoling-admin/pom.xml` 引入、`controller/service/mapper/entity/dto`、mapper XML、前端 api/views、菜单权限。
 - 新表必须考虑：
   - `tenant_id BIGINT NOT NULL DEFAULT 1`（SaaS 业务表）及含租户的唯一约束；
   - `dept_id` / `create_by`（若需要按部门/本人数据权限隔离）；
@@ -92,8 +92,8 @@
 
 当前建议的最小闭环（按改动风险增减）：
 
-1. 后端：设置 JDK 21，执行编译任务（如 `.\gradlew.bat classes`）并通过；用 PostgreSQL 临时库启动 `bootRun`（或已有可用开发库）。
+1. 后端：设置 JDK 21，执行编译任务（如 `.\mvnw.cmd -B compile` 或 `.\mvnw.cmd -B -pl huoling-modules/huoling-<域> -am compile`）并通过；用 PostgreSQL 临时库启动 `.\mvnw.cmd -B -pl huoling-admin -am spring-boot:run`（或已有可用开发库）。
 2. 调接口：`GET /api/auth/config` 确认服务起来了，登录拿 token，再调用改动的接口；检查成功和至少一个失败/无权限情况。
 3. 前端：`cd huoling-web; npm run build` 通过；启动 `npm run dev` 实际点一遍改动页面和 `v-perm` 显示差异。
 4. 数据：检查新增/修改后的数据库字段值、租户列、唯一性、相关联动单据（如库存/财务/审批）；若提供一次性迁移脚本，在已有库副本上验证一次。
-5. 记录：把验证结果和新的坑同步回本目录。**不要把 `gradlew test` 的绿色当作第 1–4 步的替代品。**
+5. 记录：把验证结果和新的坑同步回本目录。**不要把 `mvnw test` 的绿色当作第 1–4 步的替代品。**

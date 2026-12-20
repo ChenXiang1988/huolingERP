@@ -4,10 +4,10 @@
 # ---------- 构建 ----------
 FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
 WORKDIR /src
-# Gradle 依赖缓存在 BuildKit 缓存中，重复构建不会重新下载
+# Maven 本地仓库挂在 BuildKit 缓存中，重复构建不会重新下载
 COPY . .
-RUN --mount=type=cache,target=/root/.gradle \
-    chmod +x gradlew && ./gradlew --no-daemon :huoling-admin:bootJar
+RUN --mount=type=cache,target=/root/.m2 \
+    chmod +x mvnw && ./mvnw -B --no-transfer-progress clean package
 
 # ---------- 运行 ----------
 FROM eclipse-temurin:21-jre
@@ -21,7 +21,7 @@ ENV TZ=Asia/Shanghai \
     HUOLING_UPLOAD_ATTACHMENTPATH=/data/attachments \
     JAVA_OPTS="-Xms512m -Xmx1g"
 WORKDIR /app
-COPY --from=build /src/huoling-admin/build/libs/huoling-erp.jar /app/huoling-erp.jar
+COPY --from=build /src/huoling-admin/target/huoling-erp.jar /app/huoling-erp.jar
 VOLUME ["/data"]
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=120s --retries=5 \
