@@ -35,6 +35,8 @@ jobs:
         run: ./mvnw -B --no-transfer-progress clean package
       - name: 后端多语言检查
         run: python3 scripts/check_i18n.py
+      - name: 模块依赖检查
+        run: python3 scripts/check_module_dependencies.py
 
   web:
     name: 前端
