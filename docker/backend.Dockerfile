@@ -6,8 +6,9 @@ FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
 WORKDIR /src
 # Maven 本地仓库挂在 BuildKit 缓存中，重复构建不会重新下载
 COPY . .
+# 镜像构建阶段没有启动 postgres:16 测试容器所需的 Docker 环境，集成测试在 CI 的「后端」job 中运行
 RUN --mount=type=cache,target=/root/.m2 \
-    chmod +x mvnw && ./mvnw -B --no-transfer-progress clean package
+    chmod +x mvnw && ./mvnw -B --no-transfer-progress -DskipTests clean package
 
 # ---------- 运行 ----------
 FROM eclipse-temurin:21-jre

@@ -82,12 +82,12 @@ $env:HUOLING_ECOM_DEMO_DATA = 'false'
 
 ## 4. 自动化测试现状
 
-- 仓库没有任何 `src/test` 目录或 `*Test.java` 文件，`git ls-files` 也查不到测试文件；
-- 在 Gradle 时期 `.\gradlew.bat test --continue --console=plain` 显示 `BUILD SUCCESSFUL`（16 秒），但全仓找不到 `TEST-*.xml` 报告，多个模块显示 `NO-SOURCE`；迁移后 `./mvnw test` 同样没有测试源码可运行；
-- `docs/reference/development.md` 提到的 `EcomTests`、`EcomProfitFinanceTests`、`AiDemoContracts`、`ForecastEngineTest` 等测试文件/目录在当前检出中不存在；文档中“测试 …”的表述大多已经过时或对应未纳入当前仓库的代码；
-- `huoling-framework` 有一个 `compileTestJava` 执行记录，但没有测试源码目录和测试结果，不能据此认为有测试通过。
+- **2026-12-20 新增测试基线**：`huoling-admin/src/test/java/com/huoling/erp/AuthIntegrationTests.java` 与 `PostgresIntegrationTestSupport.java` 已落地。测试通过 Testcontainers 启动一次性 `postgres:16`、拷贝导入 `sql/init.sql`，以 `@SpringBootTest(RANDOM_PORT)` 启动真实应用，覆盖 `/auth/config`、管理员登录、`/auth/info`、`/auth/menus`（至少 1 个顶级菜单）、错误密码被拒、未登录访问 `/auth/info` 返回 401；缓存用内存实现，`huoling.job.enabled=false`，不自动生成演示数据。
+- 运行方式：`./mvnw -B clean package`（测试阶段自动执行，需本机 Docker 可拉取/已有 `postgres:16` 镜像，不依赖本机已装 PostgreSQL）；也可 `./mvnw -B -pl huoling-admin -am test -Dtest=AuthIntegrationTests -Dsurefire.failIfNoSpecifiedTests=false` 单独运行。
+- 2026-12-20 实测：`AuthIntegrationTests` 4 个测试全部通过（0 失败 / 0 错误），`mvnw -B clean package` 全量构建成功并生成测试报告 `huoling-admin/target/surefire-reports/TEST-com.huoling.erp.AuthIntegrationTests.xml`。
+- 覆盖范围仅限登录/鉴权/配置冒烟；`docs/reference/development.md` 提到的 `EcomTests`、`EcomProfitFinanceTests`、`AiDemoContracts`、`ForecastEngineTest` 等业务测试在当前检出中仍不存在，文档中“测试 …”的表述大多已经过时。
 
-因此：**不要用 `./mvnw test` 的绿色结果证明改动正确。** 当前最可靠的验证是编译 + 启动 + 手工调用接口 + 前端构建；若要做重要业务改动，建议先决定是否补齐测试基础设施。
+因此：**不要用 `./mvnw test` 的绿色结果证明业务正确。** 当前自动化测试仅覆盖登录与鉴权冒烟，业务规则仍需编译 + 启动 + 手工调用接口 + 前端构建验证；重要业务改动应先补齐对应测试。
 
 ## 5. 可重复的本地验证步骤
 

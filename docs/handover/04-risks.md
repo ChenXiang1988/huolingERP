@@ -7,7 +7,7 @@
 | 编号 | 风险 / 现象 | 证据 | 对修改的影响 | 建议 |
 | --- | --- | --- | --- | --- |
 | R1 | 文档宣称的 H2 免库启动不可用 | 2026-12-15 执行 `.\gradlew.bat bootTestRun` 激活 `dev`，连接 `localhost:5432` 返回 Connection refused，退出码 1；仓库没有 `src/test`、H2 配置或 H2 schema。2026-12-20 迁移到 Maven 后未恢复该路线 | 无法按免库方式一键启动后端；每个开发者要先准备 PostgreSQL（及缓存） | 已决定以 PostgreSQL 16 + Redis 7 为标准验证环境，用 `scripts/verify-local.ps1` 固化；不再把 H2 当作验证命令（见 05-verification-policy.md） |
-| R2 | 当前检出没有任何测试源码 | `git ls-files` 无 `src/test`、`*Test.java`；全仓无 `TEST-*.xml`；Gradle 时期 `gradlew test --continue` 与迁移后 `mvnw test` 都显示成功但无测试报告 | 测试绿灯是假象，重构/改业务没有回归网 | 每次改动手工走关键链路；先决定是否恢复/引入测试基础设施，不要引用 docs 里已不存在的测试类作为证据 |
+| R2 | 自动化测试仅覆盖登录/鉴权冒烟 | 2026-12-20 新增 `huoling-admin/src/test` 下 `AuthIntegrationTests`（Testcontainers 一次性 PostgreSQL 16 + `sql/init.sql`，4/4 通过）；各业务模块（ecom/fin/wms/scm/ai 等）仍无测试源码，Gradle 时期 `gradlew test` 曾为无测试空跑 | 测试绿灯只证明登录与鉴权冒烟，不证明业务规则；重构业务没有回归网 | 迁移 PR 合并后在独立分支按风险逐步补业务测试；每次改动仍手工走关键链路，不要引用 docs 里已不存在的测试类作为证据 |
 | R3 | 开发文档包含过时/不存在的测试描述 | `docs/reference/development.md` 提到 `EcomTests`、`EcomProfitFinanceTests`、`ForecastEngineTest`、`AiDemoContracts` 等，对应文件/目录不存在（实测抽查 `huoling-admin/src/test/.../EcomTests.java`、`EcomProfitFinanceTests.java`、`huoling-ecom/src/test/java` 均为 False） | 按文档寻找测试会白费时间，也可能误以为已有覆盖 | 以源码和 `git ls-files` 为准；更新文档或标记这些段落 |
 | R4 | `sql/init.sql` 破坏性执行 | 文件含 193 条 `DROP TABLE IF EXISTS`；本次初始化后 148 张表 | 误在有数据的库执行会丢数据 | 只在一次性/空库执行；改表时写单独的一次性迁移脚本，先备份/在副本验证 |
 | R5 | 小程序依赖不完整 | `cd huoling-mp; npm ls --depth=0` 返回 `ELSPROBLEMS`，缺 `@dcloudio/uni-app-plus@3.0.0-5020620260917001` | 小程序构建/启动未验证，相关改动不能假定能构建 | 改移动端前先 `npm install`，然后执行其构建脚本并补基线 |
@@ -25,7 +25,7 @@
 
 ## 3. 待确认问题（建议在正式大改前确认）
 
-1. **测试/H2 资源是否被有意移除（私有化）？** 当前仓库无测试源码；`docs/reference/development.md` 却引用大量测试类与 `huoling-admin/src/test/...`。如果原来有测试，是恢复测试资源还是接受“无自动化测试”的现状？
+1. **此前的业务测试/H2 资源是否被有意移除（私有化）？** 当前仓库只有 2026-12-20 新增的登录/鉴权冒烟测试；`docs/reference/development.md` 却引用大量旧业务测试类与 `huoling-admin/src/test/...`。如果原来有业务测试，是恢复那些测试资源还是接受只保留现有基线？
 2. **（已决定）后端验证环境：** 使用一次性 Docker PostgreSQL 16 + Redis 7，已脚本化为 `scripts/verify-local.ps1`；只有明确不涉及缓存、会话、定时任务时才可用 `-UseMemoryCache` 快速验证。详见 [05-verification-policy.md](05-verification-policy.md)。
 3. **许可口径以哪份为准？** `AGENTS.md` 写 GPL-3.0，而 `README.md` 末尾写“仅供作者本人学习和练习使用。不授权任何第三方使用、复制、修改或分发”。修改/分发前需要明确。
 4. **AGENTS.md 是否应纳入版本控制并更新？** 目前未跟踪；如要我把这次接手文档入口加进它，需要你确认（本次未改）。
