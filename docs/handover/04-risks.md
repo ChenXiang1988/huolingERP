@@ -11,6 +11,7 @@
 | R3 | 开发文档包含过时/不存在的测试描述 | `docs/reference/development.md` 提到 `EcomTests`、`EcomProfitFinanceTests`、`ForecastEngineTest`、`AiDemoContracts` 等，对应文件/目录不存在（实测抽查 `huoling-admin/src/test/.../EcomTests.java`、`EcomProfitFinanceTests.java`、`huoling-ecom/src/test/java` 均为 False） | 按文档寻找测试会白费时间，也可能误以为已有覆盖 | 以源码和 `git ls-files` 为准；更新文档或标记这些段落 |
 | R4 | `sql/init.sql` 破坏性执行 | 文件含 193 条 `DROP TABLE IF EXISTS`；本次初始化后 148 张表 | 误在有数据的库执行会丢数据 | 只在一次性/空库执行；改表时写单独的一次性迁移脚本，先备份/在副本验证 |
 | R5 | 小程序依赖不完整 | `cd huoling-mp; npm ls --depth=0` 返回 `ELSPROBLEMS`，缺 `@dcloudio/uni-app-plus@3.0.0-5020620260917001` | 小程序构建/启动未验证，相关改动不能假定能构建 | 改移动端前先 `npm install`，然后执行其构建脚本并补基线 |
+| R6 | 业务模块存在跨模块表引用的历史遗留 | `scripts/check_module_dependencies.py` 扫描 237 个 Mapper XML：286 处跨模块 SQL 引用、11 处跨模块 `@DataPermission`、3 处跨模块 `<include>`；其中 87 条引用所属模块不在依赖闭包内（如 `wms → scm_supplier`、各业务模块直接 JOIN `sys_user` / `sys_dept` / `sys_role`），已登记在 `scripts/module-dependency-baseline.txt` | 这些 SQL 运行期可用但无编译期依赖，改表或重构模块边界时容易漏改 | 新违规由 CI「模块依赖检查」拦截；清理按 `docs/reference/代码冗余分析与优化方案.md` 优先级逐步改 Provider/Contract，清理后重写基线 |
 
 ## 2. 需要留意但不一定是缺陷
 

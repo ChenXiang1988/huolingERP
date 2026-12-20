@@ -59,7 +59,7 @@
   - 主数据引用时在对应 `XxxReferenceChecker` + `XxxRefMapper.xml` 登记，客户/供应商引用还要登记 `XxxPartnerMergeHandler` + `XxxMergeMapper.xml`；
   - 新租户需要的基础数据实现 `TenantInitializer`；
   - Flowable 表不要手工加进 `init.sql`，引擎负责创建。
-- Java 代码只注入本模块 Mapper；跨模块读写调用所属模块 Service，契约放 `huoling-framework` 的接口中（如 `ExchangeRateProvider`、`UserLookup`）。跨模块只读 JOIN 可留 XML，写操作必须走所属模块 Service。
+- Java 代码只注入本模块 Mapper；跨模块读写调用所属模块 Service，契约放 `huoling-framework` 的接口中（如 `ExchangeRateProvider`、`UserLookup`）。跨模块只读 JOIN 可留 XML，写操作必须走所属模块 Service。新增跨模块 SQL 引用（`mapper/**/*.xml` 的 FROM/JOIN/UPDATE/INTO、`@DataPermission(table=...)`、跨模块 `<include refid="...">`）前，确认该模块 `pom.xml` 已直接或传递依赖表所属模块；CI 的「模块依赖检查」步骤执行 `python3 scripts/check_module_dependencies.py` 拦截新增违规。当前 87 条历史遗留（绝大多数是业务模块直接 JOIN `sys_user` / `sys_dept` / `sys_role` / `sys_user_role` 等系统表）登记在 `scripts/module-dependency-baseline.txt`；不要为了通过检查把新违规加入基线，应改为 `framework` 的 Provider/Contract 或补充合法依赖。
 
 验证：模块可编译、应用能启动、租户关闭/开启两种场景（至少检查 SQL）、权限账号差异、关键唯一性与删除保护。
 
