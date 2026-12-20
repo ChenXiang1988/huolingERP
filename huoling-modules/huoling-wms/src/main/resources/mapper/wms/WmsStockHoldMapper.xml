@@ -4,12 +4,11 @@
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.wms.entity.WmsStockHold">
         SELECT h.*, w.name AS warehouse_name, l.code AS location_code, m.code AS material_code, m.name AS material_name,
-               m.spec, m.unit, sp.name AS partner_name, u.nickname AS release_by_name
+               m.spec, m.unit, u.nickname AS release_by_name
         FROM wms_stock_hold h
         JOIN wms_material m ON m.id = h.material_id
         JOIN wms_warehouse w ON w.id = h.warehouse_id
         LEFT JOIN wms_location l ON l.id = h.location_id
-        LEFT JOIN scm_supplier sp ON sp.id = h.partner_id
         LEFT JOIN sys_user u ON u.id = h.release_by
         <where>
             <if test="status != null and status != ''">h.status = #{status}</if>

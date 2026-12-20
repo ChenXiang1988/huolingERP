@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.huoling.erp.common.exception.BizException;
 import com.huoling.erp.framework.data.StatusTransitions;
 import com.huoling.erp.common.result.PageResult;
+import com.huoling.erp.framework.ref.PartnerLookup;
 import com.huoling.erp.framework.security.SecurityUtils;
 import com.huoling.erp.modules.wms.entity.WmsMaterial;
 import com.huoling.erp.modules.wms.entity.WmsStockHold;
@@ -39,10 +40,18 @@ public class StockHoldService {
     private final WmsStockHoldMapper holdMapper;
     private final WmsStockMapper stockMapper;
     private final WmsMaterialMapper materialMapper;
+    private final PartnerLookup partnerLookup;
 
     public PageResult<WmsStockHold> page(long current, long size, String status, String keyword, String sourceNo) {
         Page<WmsStockHold> page = Page.of(current, size);
         holdMapper.selectPageList(page, status, keyword, sourceNo);
+        // 往来单位名称由供应链模块按 ID 批量提供（PartnerLookup），不在本模块查询 scm_supplier 表
+        List<Long> partnerIds = page.getRecords().stream()
+                .map(WmsStockHold::getPartnerId).filter(java.util.Objects::nonNull).distinct().toList();
+        if (!partnerIds.isEmpty()) {
+            Map<Long, String> names = partnerLookup.supplierNames(partnerIds);
+            page.getRecords().forEach(h -> h.setPartnerName(h.getPartnerId() == null ? null : names.get(h.getPartnerId())));
+        }
         return PageResult.of(page);
     }
 
