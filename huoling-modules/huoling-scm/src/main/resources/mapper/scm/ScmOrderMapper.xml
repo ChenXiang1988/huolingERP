@@ -93,4 +93,17 @@
         GROUP BY i.material_id
     </select>
 
+    <!-- 首页经营数据：已审核及之后（含执行中、已完成、已关闭）的订单金额（本位币），按订单日期范围 -->
+    <select id="selectAuditedAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(o.total_amount * o.exchange_rate), 0)
+        FROM scm_order o
+        WHERE o.kind = #{kind} AND o.status IN ('APPROVED', 'PARTIAL', 'COMPLETED', 'CLOSED')
+          AND o.order_date &gt;= #{begin} AND o.order_date &lt;= #{end}
+    </select>
+
+    <!-- 首页经营数据：未完成（已审核、部分完成）的订单数 -->
+    <select id="countOpenOrders" resultType="long">
+        SELECT COUNT(*) FROM scm_order o WHERE o.kind = #{kind} AND o.status IN ('APPROVED', 'PARTIAL')
+    </select>
+
 </mapper>

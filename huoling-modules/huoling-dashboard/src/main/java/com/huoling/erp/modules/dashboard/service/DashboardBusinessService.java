@@ -5,9 +5,8 @@ import com.huoling.erp.framework.security.PermissionService;
 import com.huoling.erp.framework.security.SecurityUtils;
 import com.huoling.erp.framework.security.datascope.DataScopes;
 import com.huoling.erp.framework.security.datascope.DataPermissionRule;
-import com.huoling.erp.modules.dashboard.mapper.DashboardMapper;
-import com.huoling.erp.modules.dashboard.model.DashboardBillKind;
-import com.huoling.erp.modules.dashboard.model.DashboardOrderKind;
+import com.huoling.erp.framework.stats.BillBalanceProvider;
+import com.huoling.erp.framework.stats.OrderStatsProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -27,8 +26,9 @@ public class DashboardBusinessService {
 
     private static final DataPermissionRule ORDER_RULE = new DataPermissionRule("scm_order", "dept_id", "create_by");
 
-    private final DashboardMapper dashboardMapper;
     private final PermissionService permissionService;
+    private final OrderStatsProvider orderStatsProvider;
+    private final BillBalanceProvider billBalanceProvider;
 
     /** 卡片数值的种类 */
     public enum CardKind {
@@ -54,23 +54,25 @@ public class DashboardBusinessService {
         List<Card> cards = new ArrayList<>();
         if (permissionService.hasPerm("scm:sales:list")) {
             cards.add(new Card("sales", Messages.get("dashboard.text.salesMonth"), CardKind.MONEY,
-                    scoped(ORDER_RULE, () -> dashboardMapper.sumOrderAmount(DashboardOrderKind.SALES, month.atDay(1), today)),
-                    scoped(ORDER_RULE, () -> dashboardMapper.sumOrderAmount(DashboardOrderKind.SALES, last.atDay(1), lastSameDay)), "/scm/sales"));
+                    scoped(ORDER_RULE, () -> orderStatsProvider.auditedOrderAmount(OrderStatsProvider.OrderKind.SALES, month.atDay(1), today)),
+                    scoped(ORDER_RULE, () -> orderStatsProvider.auditedOrderAmount(OrderStatsProvider.OrderKind.SALES, last.atDay(1), lastSameDay)), "/scm/sales"));
         }
         if (permissionService.hasPerm("scm:purchase:list")) {
             cards.add(new Card("purchase", Messages.get("dashboard.text.purchasesMonth"), CardKind.MONEY,
-                    scoped(ORDER_RULE, () -> dashboardMapper.sumOrderAmount(DashboardOrderKind.PURCHASE, month.atDay(1), today)),
-                    scoped(ORDER_RULE, () -> dashboardMapper.sumOrderAmount(DashboardOrderKind.PURCHASE, last.atDay(1), lastSameDay)), "/scm/purchase"));
+                    scoped(ORDER_RULE, () -> orderStatsProvider.auditedOrderAmount(OrderStatsProvider.OrderKind.PURCHASE, month.atDay(1), today)),
+                    scoped(ORDER_RULE, () -> orderStatsProvider.auditedOrderAmount(OrderStatsProvider.OrderKind.PURCHASE, last.atDay(1), lastSameDay)), "/scm/purchase"));
         }
         if (allData && permissionService.hasPerm("fin:ar:list")) {
-            cards.add(new Card("receivable", Messages.get("dashboard.text.receivableBalance"), CardKind.MONEY, dashboardMapper.sumBillBalance(DashboardBillKind.AR), null, "/fin/ar"));
+            cards.add(new Card("receivable", Messages.get("dashboard.text.receivableBalance"), CardKind.MONEY,
+                    billBalanceProvider.unsettledBalance(BillBalanceProvider.BillKind.AR), null, "/fin/ar"));
         }
         if (allData && permissionService.hasPerm("fin:ap:list")) {
-            cards.add(new Card("payable", Messages.get("dashboard.text.payableBalance"), CardKind.MONEY, dashboardMapper.sumBillBalance(DashboardBillKind.AP), null, "/fin/ap"));
+            cards.add(new Card("payable", Messages.get("dashboard.text.payableBalance"), CardKind.MONEY,
+                    billBalanceProvider.unsettledBalance(BillBalanceProvider.BillKind.AP), null, "/fin/ap"));
         }
         if (permissionService.hasPerm("scm:sales:list")) {
             cards.add(new Card("toShip", Messages.get("dashboard.text.ordersShip"), CardKind.COUNT,
-                    BigDecimal.valueOf(scoped(ORDER_RULE, () -> dashboardMapper.countOpenOrders(DashboardOrderKind.SALES))), null, "/scm/sales"));
+                    BigDecimal.valueOf(scoped(ORDER_RULE, () -> orderStatsProvider.openOrderCount(OrderStatsProvider.OrderKind.SALES))), null, "/scm/sales"));
         }
         return cards;
     }

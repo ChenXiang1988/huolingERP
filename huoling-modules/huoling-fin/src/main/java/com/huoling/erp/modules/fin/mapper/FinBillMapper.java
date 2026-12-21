@@ -40,6 +40,9 @@ public interface FinBillMapper extends BaseMapper<FinBill> {
     /** 累加收付款折让金额 */
     int addDiscount(@Param("id") Long id, @Param("amount") BigDecimal amount);
 
+    /** 首页经营数据：应收 / 应付未核销余额 */
+    BigDecimal sumUnsettledBalance(@Param("kind") BillKind kind);
+
     /** 累加坏账核销金额 */
     int addBadDebt(@Param("id") Long id, @Param("amount") BigDecimal amount);
 

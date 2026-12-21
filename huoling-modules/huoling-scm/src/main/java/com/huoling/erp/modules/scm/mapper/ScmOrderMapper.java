@@ -45,4 +45,11 @@ public interface ScmOrderMapper extends BaseMapper<ScmOrder> {
      */
     IPage<ScmOrder> selectPortalPage(IPage<ScmOrder> page, @Param("supplierId") Long supplierId, @Param("pending") Boolean pending,
                                      @Param("keyword") String keyword);
+
+    /** 首页经营数据：已审核及之后的订单金额（本位币），按订单日期过滤 */
+    BigDecimal selectAuditedAmount(@Param("kind") OrderKind kind, @Param("begin") java.time.LocalDate begin,
+                                   @Param("end") java.time.LocalDate end);
+
+    /** 首页经营数据：未完成（已审核、部分完成）的订单数 */
+    long countOpenOrders(@Param("kind") OrderKind kind);
 }
