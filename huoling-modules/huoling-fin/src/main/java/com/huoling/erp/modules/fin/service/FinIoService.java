@@ -71,10 +71,12 @@ public class FinIoService {
     private final DictLookup dictLookup;
     private final FinFundService fundService;
     private final FinIoCategoryService categoryService;
+    private final FinDisplayNames displayNames;
 
     public PageResult<FinIoDoc> page(long current, long size, IoRequests.Query query) {
         Page<FinIoDoc> page = Page.of(current, size);
         docMapper.selectPageList(page, query);
+        fillDocNames(page.getRecords());
         List<Long> ids = page.getRecords().stream().map(FinIoDoc::getId).toList();
         if (!ids.isEmpty()) {
             Map<Long, String> names = docMapper.selectCategoryNames(ids).stream().collect(Collectors.groupingBy(FinIoDocItem::getDocId,
@@ -89,8 +91,24 @@ public class FinIoService {
         if (d == null) {
             throw new BizException("fin.error.ioDocNotFound");
         }
+        fillDocNames(List.of(d));
         d.setItems(docMapper.selectItems(id));
         return d;
+    }
+
+    /** 部门名称、制单人、确认人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_dept / sys_user */
+    private void fillDocNames(List<FinIoDoc> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> depts = displayNames.depts(rows.stream().map(FinIoDoc::getDeptId).toList());
+        Map<Long, String> users = displayNames.users(rows.stream()
+                .flatMap(d -> java.util.stream.Stream.of(d.getCreateBy(), d.getConfirmBy())).toList());
+        rows.forEach(d -> {
+            d.setDeptName(depts.get(d.getDeptId()));
+            d.setCreateByName(users.get(d.getCreateBy()));
+            d.setConfirmByName(users.get(d.getConfirmBy()));
+        });
     }
 
     /** @return 新单据 ID */

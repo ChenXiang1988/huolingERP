@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static com.huoling.erp.modules.fin.model.FinConstants.lastDay;
 import static com.huoling.erp.modules.fin.model.FinConstants.previous;
@@ -54,10 +55,13 @@ public class FinCostService {
     private final FinPeriodService periodService;
     private final CostSourceLoader sourceLoader;
     private final CostVoucherWriter voucherWriter;
+    private final FinDisplayNames displayNames;
 
     public PageResult<FinCostRun> page(long current, long size) {
         Page<FinCostRun> page = Page.of(current, size);
         runMapper.selectPageList(page);
+        Map<Long, String> names = displayNames.users(page.getRecords().stream().map(FinCostRun::getCreateBy).toList());
+        page.getRecords().forEach(r -> r.setCreateByName(names.get(r.getCreateBy())));
         return PageResult.of(page);
     }
 

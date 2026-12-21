@@ -48,10 +48,12 @@ public class FinConsumableService {
     private final WmsMaterialCategoryService categoryService;
     private final WmsStockDocService stockDocService;
     private final DocNoService docNoService;
+    private final FinDisplayNames displayNames;
 
     public PageResult<FinConsumableUse> page(long current, long size, ConsumableStatus status, Long deptId, String keyword) {
         Page<FinConsumableUse> page = Page.of(current, size);
         useMapper.selectPageList(page, status, deptId, keyword);
+        fillUseNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -60,13 +62,36 @@ public class FinConsumableService {
         if (use == null) {
             throw new BizException("fin.error.requisitionNotFound");
         }
+        fillUseNames(List.of(use));
         use.setItems(useMapper.selectItems(id));
         return use;
     }
 
+    /** 部门名称、领用人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_dept / sys_user */
+    private void fillUseNames(List<FinConsumableUse> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> depts = displayNames.depts(rows.stream().map(FinConsumableUse::getDeptId).toList());
+        Map<Long, String> users = displayNames.users(rows.stream().map(FinConsumableUse::getUserId).toList());
+        rows.forEach(r -> {
+            r.setDeptName(depts.get(r.getDeptId()));
+            r.setUserName(users.get(r.getUserId()));
+        });
+    }
+
     /** 领用台账：按部门、物料汇总（参考金额） */
     public List<ConsumableLedgerRow> ledger(LocalDate begin, LocalDate end, Long deptId) {
-        return useMapper.selectLedger(begin, end, deptId);
+        List<ConsumableLedgerRow> rows = useMapper.selectLedger(begin, end, deptId);
+        if (!rows.isEmpty()) {
+            Map<Long, String> depts = displayNames.depts(rows.stream().map(ConsumableLedgerRow::getDeptId).toList());
+            rows.forEach(r -> r.setDeptName(depts.get(r.getDeptId())));
+            // 原 SQL 为 ORDER BY d.name, m.code（部门名称优先），这里在回填后保持同样的排序口径
+            rows.sort(java.util.Comparator
+                    .comparing((ConsumableLedgerRow r) -> r.getDeptName() == null ? "" : r.getDeptName())
+                    .thenComparing(r -> r.getMaterialCode() == null ? "" : r.getMaterialCode()));
+        }
+        return rows;
     }
 
     @Transactional

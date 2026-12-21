@@ -3,11 +3,10 @@
 <mapper namespace="com.huoling.erp.modules.fin.mapper.FinVoucherEntryMapper">
 
     <select id="selectByVoucherId" resultType="com.huoling.erp.modules.fin.entity.FinVoucherEntry">
-        SELECT e.*, a.code AS account_code, a.name AS account_name, d.name AS dept_name,
+        SELECT e.*, a.code AS account_code, a.name AS account_name,
                c.name AS customer_name, s.name AS supplier_name, m.name AS material_name
         FROM fin_voucher_entry e
         JOIN fin_account a ON a.id = e.account_id
-        LEFT JOIN sys_dept d ON d.id = e.dept_id
         LEFT JOIN scm_customer c ON c.id = e.customer_id
         LEFT JOIN scm_supplier s ON s.id = e.supplier_id
         LEFT JOIN wms_material m ON m.id = e.material_id
@@ -98,7 +97,7 @@
     <select id="selectAuxBalance" resultType="com.huoling.erp.modules.fin.dto.AuxBalanceRow">
         SELECT t.aux_id,
                <choose><when test="dimension.name() == 'DEPT'">NULL</when><otherwise>x.code</otherwise></choose> AS aux_code,
-               x.name AS aux_name,
+               <choose><when test="dimension.name() == 'DEPT'">NULL</when><otherwise>x.name</otherwise></choose> AS aux_name,
                a.id AS account_id, a.code AS account_code, a.name AS account_name,
                t.debit, t.credit, t.balance
         FROM (
@@ -114,14 +113,15 @@
             GROUP BY <include refid="auxColumn"/>, e.account_id
         ) t
         JOIN fin_account a ON a.id = t.account_id
-        <choose>
-            <when test="dimension.name() == 'DEPT'">LEFT JOIN sys_dept x ON x.id = t.aux_id</when>
-            <when test="dimension.name() == 'CUSTOMER'">LEFT JOIN scm_customer x ON x.id = t.aux_id</when>
-            <when test="dimension.name() == 'SUPPLIER'">LEFT JOIN scm_supplier x ON x.id = t.aux_id</when>
-            <otherwise>LEFT JOIN wms_material x ON x.id = t.aux_id</otherwise>
-        </choose>
+        <if test="dimension.name() != 'DEPT'">
+            <choose>
+                <when test="dimension.name() == 'CUSTOMER'">LEFT JOIN scm_customer x ON x.id = t.aux_id</when>
+                <when test="dimension.name() == 'SUPPLIER'">LEFT JOIN scm_supplier x ON x.id = t.aux_id</when>
+                <otherwise>LEFT JOIN wms_material x ON x.id = t.aux_id</otherwise>
+            </choose>
+        </if>
         WHERE t.debit &lt;&gt; 0 OR t.credit &lt;&gt; 0 OR t.balance &lt;&gt; 0
-        ORDER BY <choose><when test="dimension.name() == 'DEPT'">x.name</when><otherwise>x.code</otherwise></choose>, a.code
+        ORDER BY <choose><when test="dimension.name() == 'DEPT'">t.aux_id</when><otherwise>x.code</otherwise></choose>, a.code
     </select>
 
 </mapper>

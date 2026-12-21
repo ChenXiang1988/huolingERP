@@ -49,10 +49,12 @@ public class FinLoanService {
     private final FinBizPeriodGuard periodGuard;
     private final DocNoService docNoService;
     private final ApprovalSupport approvalSupport;
+    private final FinDisplayNames displayNames;
 
     public PageResult<FinLoan> page(long current, long size, String keyword, LoanStatus status, Long userId) {
         Page<FinLoan> page = Page.of(current, size);
-        loanMapper.selectPageList(page, keyword, status, userId);
+        loanMapper.selectPageList(page, keyword, status, userId, displayNames.userIdsByNicknameKeyword(keyword));
+        fillLoanNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -61,8 +63,22 @@ public class FinLoanService {
         if (l == null) {
             throw new BizException("fin.error.loanNotFound");
         }
+        fillLoanNames(List.of(l));
         l.setRepays(loanMapper.selectRepays(id));
         return l;
+    }
+
+    /** 借款人、部门名称由系统模块批量提供，不在 SQL 中 JOIN sys_dept / sys_user */
+    private void fillLoanNames(List<FinLoan> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> depts = displayNames.depts(rows.stream().map(FinLoan::getDeptId).toList());
+        Map<Long, String> users = displayNames.users(rows.stream().map(FinLoan::getUserId).toList());
+        rows.forEach(r -> {
+            r.setDeptName(depts.get(r.getDeptId()));
+            r.setUserName(users.get(r.getUserId()));
+        });
     }
 
     @Transactional

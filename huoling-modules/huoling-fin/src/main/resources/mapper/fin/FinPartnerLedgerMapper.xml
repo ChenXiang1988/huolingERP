@@ -55,7 +55,7 @@
          withAp（应收挂接应付）：关联供应商（scm_supplier.customer_id）的应付净额（单据余额 - 预付未冲抵）记到关联的客户上（linked_ap），从净欠款中扣除 -->
     <sql id="summaryRows">
         SELECT s.partner_id, COALESCE(c.code, sp.code) AS partner_code, COALESCE(c.name, sp.name) AS partner_name,
-               u.nickname AS owner_name, s.opening, s.bill_balance, 0 - s.advance AS advance_balance, s.bad_debt, s.discount,
+               c.owner_id AS owner_id, s.opening, s.bill_balance, 0 - s.advance AS advance_balance, s.bad_debt, s.discount,
                0 - s.linked_ap AS linked_ap,
                <choose>
                    <when test="withAp">ls.id AS linked_supplier_id, CONCAT(ls.code, ' ', ls.name) AS linked_supplier_name,</when>
@@ -96,7 +96,6 @@
         LEFT JOIN scm_customer c ON #{q.kind} = 'AR' AND c.id = s.partner_id
         LEFT JOIN scm_supplier sp ON #{q.kind} = 'AP' AND sp.id = s.partner_id
         <if test="withAp">LEFT JOIN scm_supplier ls ON ls.customer_id = s.partner_id</if>
-        LEFT JOIN sys_user u ON u.id = c.owner_id
         WHERE 1 = 1
         <if test="q.keyword != null and q.keyword != ''">
             AND (c.code LIKE CONCAT('%', #{q.keyword}, '%') OR c.name LIKE CONCAT('%', #{q.keyword}, '%')

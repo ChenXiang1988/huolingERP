@@ -3,11 +3,9 @@
 <mapper namespace="com.huoling.erp.modules.fin.mapper.FinExpenseClaimMapper">
 
     <sql id="viewSelect">
-        SELECT c.*, u.nickname AS user_name, d.name AS dept_name, l.loan_no, v.voucher_no
-        FROM fin_expense_claim c
-        LEFT JOIN sys_user u ON u.id = c.user_id
-        LEFT JOIN sys_dept d ON d.id = c.dept_id
-        LEFT JOIN fin_loan l ON l.id = c.loan_id
+SELECT c.*, l.loan_no, v.voucher_no
+FROM fin_expense_claim c
+LEFT JOIN fin_loan l ON l.id = c.loan_id
         LEFT JOIN fin_voucher v ON v.id = c.voucher_id
     </sql>
 
@@ -15,8 +13,9 @@
         <include refid="viewSelect"/>
         <where>
             <if test="keyword != null and keyword != ''">
-                (c.claim_no LIKE CONCAT('%', #{keyword}, '%') OR u.nickname LIKE CONCAT('%', #{keyword}, '%')
-                 OR c.remark LIKE CONCAT('%', #{keyword}, '%'))
+(c.claim_no LIKE CONCAT('%', #{keyword}, '%')
+<if test="userIds != null and userIds.size() > 0">OR c.user_id IN <foreach collection="userIds" item="uid" open="(" separator="," close=")">#{uid}</foreach></if>
+OR c.remark LIKE CONCAT('%', #{keyword}, '%'))
             </if>
             <if test="status != null">AND c.status = #{status}</if>
             <if test="userId != null">AND c.user_id = #{userId}</if>
@@ -55,16 +54,15 @@
                 JOIN fin_account a ON a.id = i.account_id
             </when>
             <otherwise>
-                SELECT COALESCE(d.name, '-') AS group_name, COUNT(*) AS claim_count, SUM(c.amount) AS amount
-                FROM fin_expense_claim c
-                LEFT JOIN sys_dept d ON d.id = c.dept_id
+SELECT c.dept_id AS dept_id, COUNT(*) AS claim_count, SUM(c.amount) AS amount
+FROM fin_expense_claim c
             </otherwise>
         </choose>
         WHERE c.claim_date BETWEEN #{begin} AND #{end}
           AND c.status IN <foreach collection="statuses" item="st" open="(" separator="," close=")">#{st}</foreach>
         <choose>
             <when test="byAccount">GROUP BY a.code, a.name ORDER BY SUM(i.amount) DESC</when>
-            <otherwise>GROUP BY c.dept_id, d.name ORDER BY SUM(c.amount) DESC</otherwise>
+<otherwise>GROUP BY c.dept_id ORDER BY SUM(c.amount) DESC</otherwise>
         </choose>
     </select>
 

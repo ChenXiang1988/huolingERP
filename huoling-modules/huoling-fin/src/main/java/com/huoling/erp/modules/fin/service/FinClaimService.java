@@ -61,6 +61,7 @@ public class FinClaimService {
     private final FinBizPeriodGuard periodGuard;
     private final DocNoService docNoService;
     private final ApprovalSupport approvalSupport;
+    private final FinDisplayNames displayNames;
 
     /** @param warnings 超预算提示（预算控制为「提示」时） */
     public record SubmitResult(boolean flow, List<String> warnings) {
@@ -68,8 +69,22 @@ public class FinClaimService {
 
     public PageResult<FinExpenseClaim> page(long current, long size, String keyword, ExpenseClaimStatus status, Long userId) {
         Page<FinExpenseClaim> page = Page.of(current, size);
-        claimMapper.selectPageList(page, keyword, status, userId);
+        claimMapper.selectPageList(page, keyword, status, userId, displayNames.userIdsByNicknameKeyword(keyword));
+        fillClaimNames(page.getRecords());
         return PageResult.of(page);
+    }
+
+    /** 报销人、部门名称由系统模块批量提供，不在 SQL 中 JOIN sys_dept / sys_user */
+    private void fillClaimNames(List<FinExpenseClaim> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> depts = displayNames.depts(rows.stream().map(FinExpenseClaim::getDeptId).toList());
+        Map<Long, String> users = displayNames.users(rows.stream().map(FinExpenseClaim::getUserId).toList());
+        rows.forEach(c -> {
+            c.setDeptName(depts.get(c.getDeptId()));
+            c.setUserName(users.get(c.getUserId()));
+        });
     }
 
     /** 报销汇总计入的状态：已审批（待付款）、已付款 */
@@ -84,7 +99,15 @@ public class FinClaimService {
         if (end.isBefore(begin)) {
             throw new BizException("fin.error.endDateCannotEarlierStartDate");
         }
-        return claimMapper.selectSummary(begin, end, byAccount, SUMMARY_STATUSES);
+        List<ClaimSummaryRow> rows = claimMapper.selectSummary(begin, end, byAccount, SUMMARY_STATUSES);
+        if (!byAccount && !rows.isEmpty()) {
+            Map<Long, String> depts = displayNames.depts(rows.stream().map(ClaimSummaryRow::getDeptId).toList());
+            rows.forEach(r -> {
+                String name = depts.get(r.getDeptId());
+                r.setGroupName(name == null ? "-" : name);
+            });
+        }
+        return rows;
     }
 
     public FinExpenseClaim detail(Long id) {
@@ -92,6 +115,7 @@ public class FinClaimService {
         if (c == null) {
             throw new BizException("fin.error.expenseClaimDoesNotExist");
         }
+        fillClaimNames(List.of(c));
         c.setItems(claimMapper.selectItems(id));
         return c;
     }

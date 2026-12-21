@@ -33,6 +33,8 @@ public class SettlementDiscountRow {
     private BigDecimal discount;
     private BigDecimal discountFc;
     private String remark;
+    /** 经办人 ID（服务端用于回填 createByName） */
+    private Long createBy;
     /** 经办人（收付款单的制单人） */
     private String createByName;
 

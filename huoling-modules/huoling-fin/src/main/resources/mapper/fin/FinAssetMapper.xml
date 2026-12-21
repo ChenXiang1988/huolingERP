@@ -3,15 +3,16 @@
 <mapper namespace="com.huoling.erp.modules.fin.mapper.FinAssetMapper">
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.fin.entity.FinAsset">
-        SELECT t.*, d.name AS dept_name, a.name AS expense_account_name, cu.nickname AS custodian_name
-        FROM fin_asset t
-        LEFT JOIN sys_dept d ON d.id = t.dept_id
-        LEFT JOIN sys_user cu ON cu.id = t.custodian_id
-        LEFT JOIN fin_account a ON a.id = t.expense_account_id
+SELECT t.*, a.name AS expense_account_name
+FROM fin_asset t
+LEFT JOIN fin_account a ON a.id = t.expense_account_id
         <where>
             <if test="keyword != null and keyword != ''">
-                (t.code LIKE CONCAT('%', #{keyword}, '%') OR t.name LIKE CONCAT('%', #{keyword}, '%')
-                 OR t.location LIKE CONCAT('%', #{keyword}, '%') OR cu.nickname LIKE CONCAT('%', #{keyword}, '%'))
+(t.code LIKE CONCAT('%', #{keyword}, '%') OR t.name LIKE CONCAT('%', #{keyword}, '%')
+OR t.location LIKE CONCAT('%', #{keyword}, '%')
+<if test="custodianIds != null and custodianIds.size() > 0">
+OR t.custodian_id IN <foreach collection="custodianIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+</if>)
             </if>
             <if test="category != null and category != ''">AND t.category = #{category}</if>
             <if test="status != null">AND t.status = #{status}</if>

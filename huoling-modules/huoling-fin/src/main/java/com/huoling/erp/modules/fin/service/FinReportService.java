@@ -38,6 +38,7 @@ public class FinReportService {
 
     private final FinVoucherEntryMapper entryMapper;
     private final FinAccountService accountService;
+    private final FinDisplayNames displayNames;
 
     // ---------------------------------------------------------------- 科目余额表
 
@@ -87,7 +88,16 @@ public class FinReportService {
         if (dimension == null) {
             throw new BizException("fin.error.selectAuxiliaryAccountingType");
         }
-        return entryMapper.selectAuxBalance(dimension, begin, end, accountId);
+        List<AuxBalanceRow> rows = entryMapper.selectAuxBalance(dimension, begin, end, accountId);
+        if (dimension == AuxItem.DEPT && !rows.isEmpty()) {
+            Map<Long, String> names = displayNames.depts(rows.stream().map(AuxBalanceRow::getAuxId).toList());
+            rows.forEach(r -> r.setAuxName(names.get(r.getAuxId())));
+            // 原 SQL 按 sys_dept.name, a.code 排序；回填部门名称后保持同样的排序口径
+            rows.sort(java.util.Comparator
+                    .comparing((AuxBalanceRow r) -> r.getAuxName() == null ? "" : r.getAuxName())
+                    .thenComparing(r -> r.getAccountCode() == null ? "" : r.getAccountCode()));
+        }
+        return rows;
     }
 
     public List<LedgerRow> ledger(Long accountId, int begin, int end) {

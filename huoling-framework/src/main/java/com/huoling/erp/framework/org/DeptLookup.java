@@ -16,4 +16,11 @@ public interface DeptLookup {
      * @return 部门 ID → 自身及全部下级部门的 ID
      */
     Map<Long, Set<Long>> selfAndDescendantIds(Collection<Long> deptIds);
+
+    /**
+     * 按部门 ID 批量取部门名称（仅当前租户，不存在的 ID 不返回），用于列表 / 详情的部门名称展示，避免直接 JOIN sys_dept 表。
+     */
+    default Map<Long, String> names(Collection<Long> deptIds) {
+        return Map.of();
+    }
 }

@@ -52,6 +52,7 @@ public class FinFundService {
 
     private final FinFundTransferMapper transferMapper;
     private final FinFundPlanMapper planMapper;
+    private final FinDisplayNames displayNames;
     private final FinAccountService accountService;
     private final FinAccountRuleService accountRules;
     private final FinVoucherService voucherService;
@@ -63,6 +64,7 @@ public class FinFundService {
     public PageResult<FinFundTransfer> pageTransfers(long current, long size, String keyword, LocalDate begin, LocalDate end) {
         Page<FinFundTransfer> page = Page.of(current, size);
         transferMapper.selectPageList(page, keyword, begin, end);
+        fillTransferNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -71,7 +73,26 @@ public class FinFundService {
         if (t == null) {
             throw new BizException("fin.error.transferNotFound");
         }
+        fillTransferNames(java.util.List.of(t));
         return t;
+    }
+
+    /** 制单人、经办人显示名由系统模块的 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillTransferNames(java.util.List<FinFundTransfer> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        java.util.List<Long> ids = rows.stream()
+                .flatMap(r -> java.util.stream.Stream.of(r.getCreateBy(), r.getHandlerId()))
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, String> names = displayNames.users(ids);
+        rows.forEach(r -> {
+            r.setCreateByName(names.get(r.getCreateBy()));
+            r.setHandlerName(names.get(r.getHandlerId()));
+        });
     }
 
     /**
@@ -162,7 +183,7 @@ public class FinFundService {
             start = end.plusDays(1);
         }
         LocalDate horizon = ranges.get(n - 1)[1];
-        List<FundPlanEntry> entries = planMapper.selectEntries(horizon);
+        List<FundPlanEntry> entries = fillPlanUserNames(planMapper.selectEntries(horizon));
         BigDecimal balance = planMapper.selectCashBalance(accountService.cashCodes());
         FundPlan result = new FundPlan(balance, new ArrayList<>());
         result.periods().add(period(Messages.get("fin.text.overdue"), null, today.minusDays(1), entries, balance));
@@ -181,9 +202,22 @@ public class FinFundService {
 
     /** 一段时间内的预计收支明细（from 为空表示已逾期） */
     public List<FundPlanEntry> planEntries(LocalDate from, LocalDate to) {
-        return planMapper.selectEntries(to).stream()
+        return fillPlanUserNames(planMapper.selectEntries(to)).stream()
                 .filter(e -> from == null ? e.dueDate().isBefore(LocalDate.now()) : !e.dueDate().isBefore(from))
                 .sorted(Comparator.comparing(FundPlanEntry::dueDate))
+                .toList();
+    }
+
+    /** 报销来源的预计收支：报销人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private List<FundPlanEntry> fillPlanUserNames(List<FundPlanEntry> entries) {
+        List<Long> userIds = entries.stream().map(FundPlanEntry::userId)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (userIds.isEmpty()) {
+            return entries;
+        }
+        Map<Long, String> names = displayNames.users(userIds);
+        return entries.stream()
+                .map(e -> e.userId() == null ? e : e.withPartnerName(names.get(e.userId())))
                 .toList();
     }
 

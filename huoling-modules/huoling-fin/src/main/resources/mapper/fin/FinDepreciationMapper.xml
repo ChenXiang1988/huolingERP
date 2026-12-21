@@ -3,10 +3,9 @@
 <mapper namespace="com.huoling.erp.modules.fin.mapper.FinDepreciationMapper">
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.fin.entity.FinDepreciation">
-        SELECT r.*, a.code AS asset_code, a.name AS asset_name, d.name AS dept_name, v.voucher_no
+        SELECT r.*, a.code AS asset_code, a.name AS asset_name, a.dept_id AS dept_id, v.voucher_no
         FROM fin_depreciation r
         JOIN fin_asset a ON a.id = r.asset_id
-        LEFT JOIN sys_dept d ON d.id = a.dept_id
         LEFT JOIN fin_voucher v ON v.id = r.voucher_id
         <where>
             <if test="period != null">r.period = #{period}</if>

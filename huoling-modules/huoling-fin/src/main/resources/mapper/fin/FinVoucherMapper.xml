@@ -3,11 +3,8 @@
 <mapper namespace="com.huoling.erp.modules.fin.mapper.FinVoucherMapper">
 
     <sql id="viewSelect">
-        SELECT v.*, cu.nickname AS create_by_name, au.nickname AS audit_by_name, pu.nickname AS post_by_name
+        SELECT v.*
         FROM fin_voucher v
-        LEFT JOIN sys_user cu ON cu.id = v.create_by
-        LEFT JOIN sys_user au ON au.id = v.audit_by
-        LEFT JOIN sys_user pu ON pu.id = v.post_by
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.fin.entity.FinVoucher">

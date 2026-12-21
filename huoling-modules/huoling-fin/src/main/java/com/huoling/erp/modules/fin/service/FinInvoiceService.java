@@ -56,6 +56,7 @@ import java.util.stream.Collectors;
 public class FinInvoiceService {
 
     private final FinInvoiceMapper invoiceMapper;
+    private final FinDisplayNames displayNames;
     private final FinInvoiceItemMapper itemMapper;
     private final FinInvoiceLineMapper lineMapper;
     private final FinBillMapper billMapper;
@@ -68,6 +69,7 @@ public class FinInvoiceService {
     public PageResult<FinInvoice> page(long current, long size, InvoiceKind kind, String keyword, Long partnerId, InvoiceStatus status, boolean unmatched) {
         Page<FinInvoice> page = Page.of(current, size);
         invoiceMapper.selectPageList(page, kind, keyword, partnerId, status, unmatched);
+        fillUserNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -76,10 +78,17 @@ public class FinInvoiceService {
         if (invoice == null) {
             throw new BizException("fin.error.invoiceNotFound");
         }
+        fillUserNames(List.of(invoice));
         invoice.setItems(invoiceMapper.selectItems(id));
         invoice.setLines(lineMapper.selectList(Wrappers.<FinInvoiceLine>lambdaQuery().eq(FinInvoiceLine::getInvoiceId, id)
                 .orderByAsc(FinInvoiceLine::getSeq)));
         return invoice;
+    }
+
+    /** 制单人显示名由系统模块的 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(List<FinInvoice> rows) {
+        Map<Long, String> names = displayNames.users(rows.stream().map(FinInvoice::getCreateBy).toList());
+        rows.forEach(r -> r.setCreateByName(names.get(r.getCreateBy())));
     }
 
     /** 可勾稽的单据：往来单位未完全开票 / 收票的应收应付单 */

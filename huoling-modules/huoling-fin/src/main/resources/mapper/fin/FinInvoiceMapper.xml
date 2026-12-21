@@ -3,11 +3,10 @@
 <mapper namespace="com.huoling.erp.modules.fin.mapper.FinInvoiceMapper">
 
     <sql id="viewSelect">
-        SELECT i.*, COALESCE(c.name, s.name) AS partner_name, u.nickname AS create_by_name
+        SELECT i.*, COALESCE(c.name, s.name) AS partner_name
         FROM fin_invoice i
         LEFT JOIN scm_customer c ON i.kind = 'OUTPUT' AND c.id = i.partner_id
         LEFT JOIN scm_supplier s ON i.kind = 'INPUT' AND s.id = i.partner_id
-        LEFT JOIN sys_user u ON u.id = i.create_by
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.fin.entity.FinInvoice">

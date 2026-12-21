@@ -13,7 +13,8 @@ import java.util.List;
 public interface FinAssetMapper extends BaseMapper<FinAsset> {
 
     IPage<FinAsset> selectPageList(IPage<FinAsset> page, @Param("keyword") String keyword, @Param("category") String category,
-                                   @Param("status") AssetStatus status, @Param("deptId") Long deptId);
+                                   @Param("status") AssetStatus status, @Param("deptId") Long deptId,
+                                   @Param("custodianIds") java.util.Collection<Long> custodianIds);
 
     /** 需要计提折旧的资产：在用 / 闲置、开始使用日期早于期间首日、未提足 */
     List<FinAsset> selectDepreciable(@Param("periodStart") LocalDate periodStart);

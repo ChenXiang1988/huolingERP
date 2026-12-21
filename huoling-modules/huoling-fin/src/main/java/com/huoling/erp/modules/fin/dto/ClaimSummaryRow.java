@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 @Data
 public class ClaimSummaryRow {
 
+    /** 按部门汇总时的部门 ID（服务端用于回填 groupName，前端不需要） */
+    private Long deptId;
     private String groupName;
     private Long claimCount;
     private BigDecimal amount;

@@ -33,4 +33,16 @@ public class SysDeptLookup implements DeptLookup {
         deptIds.forEach(id -> result.computeIfAbsent(id, k -> TreeUtils.selfAndDescendantIds(all, k)));
         return result;
     }
+
+    @Override
+    public Map<Long, String> names(Collection<Long> deptIds) {
+        if (deptIds == null || deptIds.isEmpty()) {
+            return Map.of();
+        }
+        return deptMapper.selectList(Wrappers.<SysDept>lambdaQuery()
+                        .select(SysDept::getId, SysDept::getName)
+                        .in(SysDept::getId, deptIds))
+                .stream()
+                .collect(java.util.stream.Collectors.toMap(SysDept::getId, SysDept::getName, (a, b) -> a));
+    }
 }
