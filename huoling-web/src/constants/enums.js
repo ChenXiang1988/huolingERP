@@ -649,18 +649,6 @@ export const CustomFieldType = Object.freeze({
   BOOL: 'BOOL', // 是否
 })
 
-/** com.huoling.erp.modules.dashboard.model.DashboardBillKind */
-export const DashboardBillKind = Object.freeze({
-  AR: 'AR', // 应收
-  AP: 'AP', // 应付
-})
-
-/** com.huoling.erp.modules.dashboard.model.DashboardOrderKind */
-export const DashboardOrderKind = Object.freeze({
-  SALES: 'SALES', // 销售订单
-  PURCHASE: 'PURCHASE', // 采购订单
-})
-
 /** com.huoling.erp.framework.security.datascope.DataScopeType（字典 sys_data_scope） */
 export const DataScopeType = Object.freeze({
   ALL: 'ALL',
