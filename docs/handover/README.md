@@ -1,7 +1,7 @@
 # 货灵ERP 接手说明
 
-> 快照时间：2026-12-20（构建工具已从 Gradle 迁移为 Maven；基础验证数据仍为 2026-12-15）  
-> 范围：当前工作区 `D:\projrct\HL\code\ERP`，`main` 分支提交 `caab8ef`。  
+> 快照时间：2026-12-22（构建工具已从 Gradle 迁移为 Maven；基础验证数据仍为 2026-12-15）  
+> 范围：当前工作区 `D:\projrct\HL\code\ERP`，`main` 分支提交 `6d4df09`。  
 > 用途：为后续接手定位、修改、验证代码提供起点。这是接手索引，不是完整架构审计；业务细节以源码为准。
 
 ## 先看结论
@@ -23,6 +23,7 @@
 | [03-change-playbook.md](03-change-playbook.md) | 接到具体改动时，按改动类型查需要碰哪些文件 |
 | [04-risks.md](04-risks.md) | 动手前看已知风险、文档与现实的差异、待确认问题 |
 | [05-verification-policy.md](05-verification-policy.md) | 已确定的后端验证方式、测试策略和验证命令 |
+| [06-release-workflow.md](06-release-workflow.md) | 复核 release.yml 的 Maven 构建、Release 资产与 ghcr 多架构镜像发布链路 |
 | [../reference/development.md](../reference/development.md) | 现有详细开发文档，功能与约定描述很全，但有部分过时内容 |
 
 ## 接手前必读
