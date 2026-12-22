@@ -15,7 +15,7 @@ import java.util.Map;
 public interface FinExpenseClaimMapper extends BaseMapper<FinExpenseClaim> {
 
     Page<FinExpenseClaim> selectPageList(Page<FinExpenseClaim> page, @Param("keyword") String keyword, @Param("status") ExpenseClaimStatus status,
-                                         @Param("userId") Long userId);
+                                         @Param("userId") Long userId, @Param("userIds") java.util.Collection<Long> userIds);
 
     FinExpenseClaim selectDetail(@Param("id") Long id);
 

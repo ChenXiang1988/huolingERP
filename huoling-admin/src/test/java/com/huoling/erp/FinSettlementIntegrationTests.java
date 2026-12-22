@@ -110,6 +110,8 @@ class FinSettlementIntegrationTests extends BusinessIntegrationTestSupport {
         JsonNode voucherData = voucher.get("data");
         assertThat(text(voucherData, "status")).isEqualTo("DRAFT");
         assertThat(text(voucherData, "sourceType")).isEqualTo("RECEIPT");
+        // 凭证制单人、分录部门名称：由 FinDisplayNames 回填，不再 JOIN sys_user / sys_dept
+        assertThat(text(voucherData, "createByName")).isEqualTo("超级管理员");
         assertThat(decimal(voucherData, "totalDebit")).isEqualByComparingTo("120.00");
         assertThat(decimal(voucherData, "totalCredit")).isEqualByComparingTo("120.00");
 
@@ -139,6 +141,27 @@ class FinSettlementIntegrationTests extends BusinessIntegrationTestSupport {
         assertThat(entryCredit).isEqualByComparingTo("120.00");
         assertThat(cashDebited).as("现金科目应借方入账").isTrue();
         assertThat(receivableCredited).as("应收账款科目应贷方入账").isTrue();
+        // 列表页同样通过 FinDisplayNames 回填显示名
+        JsonNode voucherPage = get("/fin/voucher?current=1&size=20", token);
+        assertOk(voucherPage);
+        boolean listed = false;
+        for (JsonNode row : voucherPage.get("data").get("records")) {
+            if (row.get("id").asLong() == voucherId) {
+                assertThat(text(row, "createByName")).isEqualTo("超级管理员");
+                listed = true;
+            }
+        }
+        assertThat(listed).as("凭证列表应包含刚生成的凭证").isTrue();
+        JsonNode settlementPage = get("/fin/settlement/receipt?current=1&size=20", token);
+        assertOk(settlementPage);
+        boolean settlementListed = false;
+        for (JsonNode row : settlementPage.get("data").get("records")) {
+            if (row.get("id").asLong() == settlementId) {
+                assertThat(text(row, "createByName")).isEqualTo("超级管理员");
+                settlementListed = true;
+            }
+        }
+        assertThat(settlementListed).as("收款单列表应包含本次收款单").isTrue();
 
         JsonNode again = post("/fin/settlement/receipt/voucher/" + settlementId, token, null);
         assertOk(again);

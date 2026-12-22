@@ -3,18 +3,17 @@
 <mapper namespace="com.huoling.erp.modules.fin.mapper.FinLoanMapper">
 
     <sql id="viewSelect">
-        SELECT l.*, u.nickname AS user_name, d.name AS dept_name, v.voucher_no
-        FROM fin_loan l
-        LEFT JOIN sys_user u ON u.id = l.user_id
-        LEFT JOIN sys_dept d ON d.id = l.dept_id
-        LEFT JOIN fin_voucher v ON v.id = l.voucher_id
+SELECT l.*, v.voucher_no
+FROM fin_loan l
+LEFT JOIN fin_voucher v ON v.id = l.voucher_id
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.fin.entity.FinLoan">
         <include refid="viewSelect"/>
         <where>
             <if test="keyword != null and keyword != ''">
-                (l.loan_no LIKE CONCAT('%', #{keyword}, '%') OR u.nickname LIKE CONCAT('%', #{keyword}, '%'))
+(l.loan_no LIKE CONCAT('%', #{keyword}, '%')
+<if test="userIds != null and userIds.size() > 0">OR l.user_id IN <foreach collection="userIds" item="uid" open="(" separator="," close=")">#{uid}</foreach></if>)
             </if>
             <if test="status != null">AND l.status = #{status}</if>
             <if test="userId != null">AND l.user_id = #{userId}</if>

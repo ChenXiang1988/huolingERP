@@ -74,6 +74,7 @@ public class FinVoucherService {
 
     private final FinVoucherMapper voucherMapper;
     private final FinVoucherEntryMapper entryMapper;
+    private final FinDisplayNames displayNames;
     private final FinPeriodService periodService;
     private final FinAccountService accountService;
     private final FinBillMapper billMapper;
@@ -89,6 +90,7 @@ public class FinVoucherService {
     public PageResult<FinVoucher> page(long current, long size, VoucherQuery query) {
         Page<FinVoucher> page = Page.of(current, size);
         voucherMapper.selectPageList(page, query);
+        fillVoucherUserNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -97,8 +99,28 @@ public class FinVoucherService {
         if (voucher == null) {
             throw new BizException("fin.error.voucherNotFound");
         }
-        voucher.setEntries(entryMapper.selectByVoucherId(id));
+        fillVoucherUserNames(List.of(voucher));
+        List<FinVoucherEntry> entries = entryMapper.selectByVoucherId(id);
+        if (!entries.isEmpty()) {
+            Map<Long, String> depts = displayNames.depts(entries.stream().map(FinVoucherEntry::getDeptId).toList());
+            entries.forEach(e -> e.setDeptName(depts.get(e.getDeptId())));
+        }
+        voucher.setEntries(entries);
         return voucher;
+    }
+
+    /** 制单、审核、记账人显示名由系统模块的 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillVoucherUserNames(List<FinVoucher> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream()
+                .flatMap(v -> java.util.stream.Stream.of(v.getCreateBy(), v.getAuditBy(), v.getPostBy())).toList());
+        rows.forEach(v -> {
+            v.setCreateByName(names.get(v.getCreateBy()));
+            v.setAuditByName(names.get(v.getAuditBy()));
+            v.setPostByName(names.get(v.getPostBy()));
+        });
     }
 
     /** @return 新凭证 ID */

@@ -11,15 +11,13 @@
     </sql>
 
     <sql id="viewSelect">
-        SELECT u.*, d.name AS dept_name, su.nickname AS user_name, w.name AS warehouse_name, a.name AS expense_account_name,
+SELECT u.*, w.name AS warehouse_name, a.name AS expense_account_name,
                sd.doc_no AS wms_doc_no,
                (SELECT COALESCE(SUM(i.qty), 0) FROM fin_consumable_use_item i WHERE i.use_id = u.id) AS total_qty,
                (SELECT COALESCE(SUM(ROUND(i.qty * <include refid="refUnitCost"/>, 2)), 0)
                 FROM fin_consumable_use_item i JOIN wms_material m ON m.id = i.material_id WHERE i.use_id = u.id) AS ref_amount
-        FROM fin_consumable_use u
-        LEFT JOIN sys_dept d ON d.id = u.dept_id
-        LEFT JOIN sys_user su ON su.id = u.user_id
-        LEFT JOIN wms_warehouse w ON w.id = u.warehouse_id
+FROM fin_consumable_use u
+LEFT JOIN wms_warehouse w ON w.id = u.warehouse_id
         LEFT JOIN fin_account a ON a.id = u.expense_account_id
         LEFT JOIN wms_stock_doc sd ON sd.id = u.wms_doc_id
     </sql>
@@ -66,7 +64,7 @@
     </delete>
 
     <select id="selectLedger" resultType="com.huoling.erp.modules.fin.dto.ConsumableLedgerRow">
-        SELECT t.dept_id AS "deptId", d.name AS "deptName", t.material_id AS "materialId", m.code AS "materialCode",
+SELECT t.dept_id AS "deptId", t.material_id AS "materialId", m.code AS "materialCode",
                m.name AS "materialName", m.unit AS "unit", t.qty AS "qty", t.ref_amount AS "refAmount"
         FROM (
             SELECT u.dept_id, i.material_id, SUM(i.qty) AS qty,
@@ -78,9 +76,8 @@
               <if test="deptId != null">AND u.dept_id = #{deptId}</if>
             GROUP BY u.dept_id, i.material_id
         ) t
-        LEFT JOIN sys_dept d ON d.id = t.dept_id
-        LEFT JOIN wms_material m ON m.id = t.material_id
-        ORDER BY d.name, m.code
+LEFT JOIN wms_material m ON m.id = t.material_id
+ORDER BY t.dept_id, m.code
     </select>
 
     <select id="selectForCost" resultType="java.util.Map">

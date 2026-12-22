@@ -46,7 +46,10 @@ public class FinBudgetService {
     private final DeptLookup deptLookup;
 
     public List<FinBudget> list(int year, Long deptId) {
-        return budgetMapper.selectListView(year, deptId);
+        List<FinBudget> rows = budgetMapper.selectListView(year, deptId);
+        Map<Long, String> depts = deptLookup.names(rows.stream().map(FinBudget::getDeptId).toList());
+        rows.forEach(b -> b.setDeptName(depts.get(b.getDeptId())));
+        return rows;
     }
 
     public Long create(BudgetRequest req) {

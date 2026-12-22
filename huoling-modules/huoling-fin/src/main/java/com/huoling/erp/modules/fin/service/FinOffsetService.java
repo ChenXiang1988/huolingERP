@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 冲账单：登记垫付运费、销售返利、三包赔偿等用来抵扣往来款的项目（不付现金），待复核时可修改、删除。
@@ -43,10 +44,12 @@ public class FinOffsetService {
     private final DocNoService docNoService;
     private final DictLookup dictLookup;
     private final BizRules bizRules;
+    private final FinDisplayNames displayNames;
 
     public PageResult<FinOffset> page(long current, long size, OffsetRequests.Query query) {
         Page<FinOffset> page = Page.of(current, size);
         offsetMapper.selectPageList(page, query);
+        fillOffsetNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -55,7 +58,23 @@ public class FinOffsetService {
         if (o == null) {
             throw new BizException("fin.error.offsetNotFound");
         }
+        fillOffsetNames(List.of(o));
         return o;
+    }
+
+    /** 经办人、制单人、复核人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillOffsetNames(List<FinOffset> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        List<Long> ids = rows.stream()
+                .flatMap(r -> java.util.stream.Stream.of(r.getHandlerId(), r.getCreateBy(), r.getReviewBy())).toList();
+        Map<Long, String> names = displayNames.users(ids);
+        rows.forEach(r -> {
+            r.setHandlerName(names.get(r.getHandlerId()));
+            r.setCreateByName(names.get(r.getCreateBy()));
+            r.setReviewByName(names.get(r.getReviewBy()));
+        });
     }
 
     /** @return 新单据 ID */

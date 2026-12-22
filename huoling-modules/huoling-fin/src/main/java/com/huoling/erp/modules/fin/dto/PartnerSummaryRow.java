@@ -18,6 +18,8 @@ public class PartnerSummaryRow {
     private String partnerName;
     /** 负责人（客户的负责销售；供应商没有负责人） */
     private String ownerName;
+    /** 负责人用户 ID（服务端用于回填 ownerName，汇总合计行不需要） */
+    private Long ownerId;
 
     /** 期初应收 / 应付余额：期初往来（手工录入、导入的单据）的未核销余额 */
     private BigDecimal opening;

@@ -31,6 +31,10 @@ public class FinDepreciation extends BaseEntity {
     @TableField(exist = false)
     private String assetName;
 
+    /** 资产所属部门 ID（仅服务端用于回填 deptName，前端不需要） */
+    @TableField(exist = false)
+    private Long deptId;
+
     @TableField(exist = false)
     private String deptName;
 

@@ -54,6 +54,7 @@ public class FinNettingService {
     public static final String DOC_NO = "DC";
 
     private final FinNettingMapper nettingMapper;
+    private final FinDisplayNames displayNames;
     private final FinNettingItemMapper itemMapper;
     private final FinBillMapper billMapper;
     private final FinBillService billService;
@@ -67,6 +68,7 @@ public class FinNettingService {
     public PageResult<FinNetting> page(long current, long size, NettingRequests.Query query) {
         Page<FinNetting> page = Page.of(current, size);
         nettingMapper.selectPageList(page, query);
+        fillUserNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -75,8 +77,15 @@ public class FinNettingService {
         if (n == null) {
             throw new BizException("fin.error.nettingNotFound");
         }
+        fillUserNames(List.of(n));
         n.setItems(nettingMapper.selectItems(id));
         return n;
+    }
+
+    /** 制单人显示名由系统模块的 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillUserNames(List<FinNetting> rows) {
+        Map<Long, String> names = displayNames.users(rows.stream().map(FinNetting::getCreateBy).toList());
+        rows.forEach(r -> r.setCreateByName(names.get(r.getCreateBy())));
     }
 
     /** 新建对冲单的候选：客户关联的供应商、两边未核销的本位币单据 */

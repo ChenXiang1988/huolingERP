@@ -37,6 +37,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -69,12 +70,27 @@ public class FinAssetService {
     private final FinPeriodService periodService;
     private final FinBillService billService;
     private final com.huoling.erp.modules.fin.mapper.FinBillMapper billMapper;
+    private final FinDisplayNames displayNames;
 
     public PageResult<FinAsset> page(long current, long size, String keyword, String category, AssetStatus status, Long deptId) {
         Page<FinAsset> page = Page.of(current, size);
-        assetMapper.selectPageList(page, keyword, category, status, deptId);
+        assetMapper.selectPageList(page, keyword, category, status, deptId, displayNames.userIdsByNicknameKeyword(keyword));
+        fillAssetNames(page.getRecords());
         page.getRecords().forEach(FinAssetService::fillComputed);
         return PageResult.of(page);
+    }
+
+    /** 部门名称、使用人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_dept / sys_user */
+    private void fillAssetNames(List<FinAsset> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> depts = displayNames.depts(rows.stream().map(FinAsset::getDeptId).toList());
+        Map<Long, String> users = displayNames.users(rows.stream().map(FinAsset::getCustodianId).toList());
+        rows.forEach(a -> {
+            a.setDeptName(depts.get(a.getDeptId()));
+            a.setCustodianName(users.get(a.getCustodianId()));
+        });
     }
 
     public FinAsset get(Long id) {
@@ -293,7 +309,21 @@ public class FinAssetService {
 
     public List<FinAssetMove> moves(Long id) {
         get(id);
-        return moveMapper.selectByAsset(id);
+        List<FinAssetMove> rows = moveMapper.selectByAsset(id);
+        if (!rows.isEmpty()) {
+            Map<Long, String> depts = displayNames.depts(rows.stream()
+                    .flatMap(m -> java.util.stream.Stream.of(m.getFromDeptId(), m.getToDeptId())).toList());
+            Map<Long, String> users = displayNames.users(rows.stream()
+                    .flatMap(m -> java.util.stream.Stream.of(m.getFromUserId(), m.getToUserId(), m.getCreateBy())).toList());
+            rows.forEach(m -> {
+                m.setFromDeptName(depts.get(m.getFromDeptId()));
+                m.setToDeptName(depts.get(m.getToDeptId()));
+                m.setFromUserName(users.get(m.getFromUserId()));
+                m.setToUserName(users.get(m.getToUserId()));
+                m.setCreateByName(users.get(m.getCreateBy()));
+            });
+        }
+        return rows;
     }
 
     /** 记录变动：原值取资产当前的部门、使用人、存放地点 */
@@ -331,6 +361,8 @@ public class FinAssetService {
     public PageResult<FinDepreciation> records(long current, long size, Integer period, Long assetId) {
         Page<FinDepreciation> page = Page.of(current, size);
         depreciationMapper.selectPageList(page, period, assetId);
+        Map<Long, String> depts = displayNames.depts(page.getRecords().stream().map(FinDepreciation::getDeptId).toList());
+        page.getRecords().forEach(r -> r.setDeptName(depts.get(r.getDeptId())));
         return PageResult.of(page);
     }
 

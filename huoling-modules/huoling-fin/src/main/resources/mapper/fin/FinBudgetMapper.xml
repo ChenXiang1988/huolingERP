@@ -3,11 +3,10 @@
 <mapper namespace="com.huoling.erp.modules.fin.mapper.FinBudgetMapper">
 
     <select id="selectListView" resultType="com.huoling.erp.modules.fin.entity.FinBudget">
-        SELECT b.*, d.name AS dept_name, a.code AS account_code, a.name AS account_name, a.category AS account_category
-        FROM fin_budget b
-        JOIN fin_account a ON a.id = b.account_id
-        LEFT JOIN sys_dept d ON d.id = b.dept_id
-        WHERE b.budget_year = #{year}
+SELECT b.*, a.code AS account_code, a.name AS account_name, a.category AS account_category
+FROM fin_budget b
+JOIN fin_account a ON a.id = b.account_id
+WHERE b.budget_year = #{year}
         <if test="deptId != null">AND b.dept_id = #{deptId}</if>
         ORDER BY b.dept_id, a.code
     </select>

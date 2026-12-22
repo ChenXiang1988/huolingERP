@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 供应商对账：按期间汇总供应商还没有对过账的应付单（采购入库、退货、质量索赔等）生成对账单；
@@ -37,11 +38,13 @@ public class FinStatementService {
     private final FinSupplierStatementMapper statementMapper;
     private final ScmSupplierService supplierService;
     private final DocNoService docNoService;
+    private final FinDisplayNames displayNames;
 
     /** @param supplierId 筛选条件 */
     public PageResult<FinSupplierStatement> page(long current, long size, Long supplierId, StatementStatus status, String keyword) {
         Page<FinSupplierStatement> page = Page.of(current, size);
         statementMapper.selectPageList(page, supplierId, status, keyword);
+        fillStatementNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -50,8 +53,22 @@ public class FinStatementService {
         if (st == null) {
             throw new BizException("fin.error.statementNotFound");
         }
+        fillStatementNames(List.of(st));
         st.setLines(statementMapper.selectLines(id));
         return st;
+    }
+
+    /** 制单人、确认人显示名由系统模块的 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillStatementNames(List<FinSupplierStatement> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream()
+                .flatMap(r -> java.util.stream.Stream.of(r.getCreateBy(), r.getConfirmBy())).toList());
+        rows.forEach(r -> {
+            r.setCreateByName(names.get(r.getCreateBy()));
+            r.setConfirmByName(names.get(r.getConfirmBy()));
+        });
     }
 
     @Transactional

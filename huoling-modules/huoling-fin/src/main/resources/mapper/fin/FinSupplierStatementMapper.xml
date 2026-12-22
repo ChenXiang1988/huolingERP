@@ -3,15 +3,13 @@
 <mapper namespace="com.huoling.erp.modules.fin.mapper.FinSupplierStatementMapper">
 
     <sql id="columns">
-        st.*, s.code AS supplier_code, s.name AS supplier_name, u.nickname AS create_by_name, cu.nickname AS confirm_by_name
+st.*, s.code AS supplier_code, s.name AS supplier_name
     </sql>
 
     <sql id="joins">
-        FROM fin_supplier_statement st
-        LEFT JOIN scm_supplier s ON s.id = st.supplier_id
-        LEFT JOIN sys_user u ON u.id = st.create_by
-        LEFT JOIN sys_user cu ON cu.id = st.confirm_by
-    </sql>
+FROM fin_supplier_statement st
+LEFT JOIN scm_supplier s ON s.id = st.supplier_id
+</sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.fin.entity.FinSupplierStatement">
         SELECT <include refid="columns"/>

@@ -13,16 +13,13 @@
     </sql>
 
     <sql id="viewSelect">
-        SELECT t.*, <include refid="partnerLabel"/> AS partner_label, CONCAT(a.code, ' ', a.name) AS account_name, d.name AS dept_name,
-               v.voucher_no, v.status AS voucher_status, cu.nickname AS create_by_name, fu.nickname AS confirm_by_name
+SELECT t.*, <include refid="partnerLabel"/> AS partner_label, CONCAT(a.code, ' ', a.name) AS account_name,
+v.voucher_no, v.status AS voucher_status
         FROM fin_io_doc t
         <include refid="partnerJoin"/>
-        LEFT JOIN fin_account a ON a.id = t.account_id
-        LEFT JOIN sys_dept d ON d.id = t.dept_id
-        LEFT JOIN fin_voucher v ON v.id = t.voucher_id
-        LEFT JOIN sys_user cu ON cu.id = t.create_by
-        LEFT JOIN sys_user fu ON fu.id = t.confirm_by
-    </sql>
+LEFT JOIN fin_account a ON a.id = t.account_id
+LEFT JOIN fin_voucher v ON v.id = t.voucher_id
+</sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.fin.entity.FinIoDoc">
         <include refid="viewSelect"/>

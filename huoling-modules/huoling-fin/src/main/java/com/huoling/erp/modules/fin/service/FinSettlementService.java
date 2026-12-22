@@ -88,12 +88,14 @@ public class FinSettlementService {
     private final FinSettlementAdvanceMapper settlementAdvanceMapper;
     private final BizRules bizRules;
     private final ApplicationEventPublisher eventPublisher;
+    private final FinDisplayNames displayNames;
 
     /** @param discountOnly 只查有折让的（折让记录） */
     public PageResult<FinSettlement> page(long current, long size, SettleKind kind, Long partnerId, String keyword, boolean discountOnly) {
         checkKind(kind);
         Page<FinSettlement> page = Page.of(current, size);
         settlementMapper.selectPageList(page, kind, partnerId, keyword, discountOnly);
+        fillSettlementNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -105,6 +107,11 @@ public class FinSettlementService {
         }
         Page<SettlementDiscountRow> page = Page.of(current, size);
         itemMapper.selectDiscountPage(page, query);
+        if (!page.getRecords().isEmpty()) {
+            Map<Long, String> names = displayNames.users(page.getRecords().stream()
+                    .map(SettlementDiscountRow::getCreateBy).toList());
+            page.getRecords().forEach(r -> r.setCreateByName(names.get(r.getCreateBy())));
+        }
         return PageResult.of(page);
     }
 
@@ -121,9 +128,19 @@ public class FinSettlementService {
         if (s == null) {
             throw new BizException("fin.error.receiptPaymentDocumentNotFound");
         }
+        fillSettlementNames(List.of(s));
         s.setItems(itemMapper.selectBySettlement(id));
         s.setAdvances(settlementAdvanceMapper.selectBySettlement(id));
         return s;
+    }
+
+    /** 制单人显示名由系统模块的 FlowIdentityProvider 批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillSettlementNames(List<FinSettlement> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(FinSettlement::getCreateBy).toList());
+        rows.forEach(r -> r.setCreateByName(names.get(r.getCreateBy())));
     }
 
     /**

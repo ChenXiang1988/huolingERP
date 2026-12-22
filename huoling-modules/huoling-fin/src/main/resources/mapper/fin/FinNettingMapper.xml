@@ -4,12 +4,11 @@
 
     <sql id="viewSelect">
         SELECT n.*, c.code AS customer_code, c.name AS customer_name, s.code AS supplier_code, s.name AS supplier_name,
-               v.voucher_no, u.nickname AS create_by_name
+               v.voucher_no
         FROM fin_netting n
         LEFT JOIN scm_customer c ON c.id = n.customer_id
         LEFT JOIN scm_supplier s ON s.id = n.supplier_id
         LEFT JOIN fin_voucher v ON v.id = n.voucher_id
-        LEFT JOIN sys_user u ON u.id = n.create_by
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.fin.entity.FinNetting">

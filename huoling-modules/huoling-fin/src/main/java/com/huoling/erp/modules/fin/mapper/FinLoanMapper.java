@@ -13,7 +13,7 @@ import java.util.List;
 public interface FinLoanMapper extends BaseMapper<FinLoan> {
 
     Page<FinLoan> selectPageList(Page<FinLoan> page, @Param("keyword") String keyword, @Param("status") LoanStatus status,
-                                 @Param("userId") Long userId);
+                                 @Param("userId") Long userId, @Param("userIds") java.util.Collection<Long> userIds);
 
     FinLoan selectDetail(@Param("id") Long id);
 

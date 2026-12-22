@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 往来对账单：往来单位在期间内的应收 / 应付单（增加余额）、收 / 付款、预收 / 预付款和应收应付对冲（减少余额），
@@ -35,6 +36,7 @@ public class FinPartnerLedgerService {
     private final FinBillService billService;
     private final PermissionService permissionService;
     private final ScmSupplierService supplierService;
+    private final FinDisplayNames displayNames;
 
     /**
      * @param kind   AR 应收（客户）/ AP 应付（供应商）
@@ -120,6 +122,9 @@ public class FinPartnerLedgerService {
         FinBillService.checkKind(query.kind());
         Page<PartnerSummaryRow> page = Page.of(current, size);
         ledgerMapper.selectSummary(page, query, query.kind().settleKind(), billService.linkedAp(query.kind(), query.withAp()));
+        Map<Long, String> names = displayNames.users(page.getRecords().stream()
+                .map(PartnerSummaryRow::getOwnerId).toList());
+        page.getRecords().forEach(r -> r.setOwnerName(names.get(r.getOwnerId())));
         return PageResult.of(page);
     }
 

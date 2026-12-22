@@ -23,10 +23,14 @@ import static com.huoling.erp.modules.fin.model.FinConstants.toYearMonth;
 public class FinPeriodService {
 
     private final FinPeriodMapper periodMapper;
+    private final FinDisplayNames displayNames;
 
     public PageResult<FinPeriod> page(long current, long size) {
         Page<FinPeriod> page = Page.of(current, size);
         periodMapper.selectPageList(page);
+        java.util.Map<Long, String> names = displayNames.users(page.getRecords().stream()
+                .map(FinPeriod::getCloseBy).toList());
+        page.getRecords().forEach(p -> p.setCloseByName(names.get(p.getCloseBy())));
         return PageResult.of(page);
     }
 

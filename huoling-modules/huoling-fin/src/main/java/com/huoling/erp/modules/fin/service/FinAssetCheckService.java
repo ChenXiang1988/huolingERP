@@ -25,6 +25,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -42,10 +43,12 @@ public class FinAssetCheckService {
     private final FinAssetCheckItemMapper itemMapper;
     private final FinAssetService assetService;
     private final DocNoService docNoService;
+    private final FinDisplayNames displayNames;
 
     public PageResult<FinAssetCheck> page(long current, long size, AssetCheckStatus status) {
         Page<FinAssetCheck> page = Page.of(current, size);
         checkMapper.selectPageList(page, status);
+        fillCheckNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -54,8 +57,36 @@ public class FinAssetCheckService {
         if (check == null) {
             throw new BizException("fin.error.assetCountDoesNotExist");
         }
-        check.setItems(checkMapper.selectItems(id));
+        fillCheckNames(List.of(check));
+        List<FinAssetCheckItem> items = checkMapper.selectItems(id);
+        if (!items.isEmpty()) {
+            Map<Long, String> depts = displayNames.depts(items.stream()
+                    .flatMap(i -> java.util.stream.Stream.of(i.getBookDeptId(), i.getActualDeptId())).toList());
+            Map<Long, String> users = displayNames.users(items.stream()
+                    .flatMap(i -> java.util.stream.Stream.of(i.getBookUserId(), i.getActualUserId(), i.getCheckBy())).toList());
+            items.forEach(i -> {
+                i.setBookDeptName(depts.get(i.getBookDeptId()));
+                i.setActualDeptName(depts.get(i.getActualDeptId()));
+                i.setBookUserName(users.get(i.getBookUserId()));
+                i.setActualUserName(users.get(i.getActualUserId()));
+                i.setCheckByName(users.get(i.getCheckBy()));
+            });
+        }
+        check.setItems(items);
         return check;
+    }
+
+    /** 盘点单的部门名称、制单人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_dept / sys_user */
+    private void fillCheckNames(List<FinAssetCheck> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> depts = displayNames.depts(rows.stream().map(FinAssetCheck::getDeptId).toList());
+        Map<Long, String> users = displayNames.users(rows.stream().map(FinAssetCheck::getCreateBy).toList());
+        rows.forEach(c -> {
+            c.setDeptName(depts.get(c.getDeptId()));
+            c.setCreateByName(users.get(c.getCreateBy()));
+        });
     }
 
     @Transactional
