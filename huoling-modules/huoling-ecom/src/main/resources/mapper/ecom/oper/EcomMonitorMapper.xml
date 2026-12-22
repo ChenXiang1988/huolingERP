@@ -7,15 +7,14 @@
         m.main_image, m.category, m.rank_main, m.sub_category, m.rank_sub, m.rating, m.review_count, m.seller_count, m.price, m.currency,
         m.listing_status, m.last_snapshot_date, m.auto_fetch, m.last_fetch_time, m.last_fetch_message, m.rank_drop_percent, m.rating_drop,
         m.notify_user_id, m.status, m.remark, m.create_by, m.create_time, m.update_time,
-        s.name AS store_name, b.item_id AS benchmark_item_id, b.title AS benchmark_title, u.nickname AS notify_user_name
+        s.name AS store_name, b.item_id AS benchmark_item_id, b.title AS benchmark_title
     </sql>
 
-    <!-- 通知人昵称来自 sys_user（只读 JOIN） -->
+    <!-- 通知人昵称由服务层通过 FlowIdentityProvider 批量回填 -->
     <sql id="joins">
         FROM ecom_monitor m
         LEFT JOIN ecom_store s ON s.id = m.store_id
         LEFT JOIN ecom_monitor b ON b.id = m.benchmark_id
-        LEFT JOIN sys_user u ON u.id = m.notify_user_id
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.ecom.oper.entity.EcomMonitor">

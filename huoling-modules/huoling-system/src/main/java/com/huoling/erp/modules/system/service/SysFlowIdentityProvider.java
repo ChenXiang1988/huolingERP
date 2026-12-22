@@ -87,6 +87,16 @@ public class SysFlowIdentityProvider implements FlowIdentityProvider {
     }
 
     @Override
+    public Long findUserIdByUsername(String username) {
+        if (!StringUtils.hasText(username)) {
+            return null;
+        }
+        SysUser user = userMapper.selectOne(Wrappers.<SysUser>lambdaQuery()
+                .select(SysUser::getId).eq(SysUser::getUsername, username));
+        return user == null ? null : user.getId();
+    }
+
+    @Override
     public List<Long> listUserIdsByNicknameKeyword(String nicknameKeyword) {
         if (!StringUtils.hasText(nicknameKeyword)) {
             return List.of();

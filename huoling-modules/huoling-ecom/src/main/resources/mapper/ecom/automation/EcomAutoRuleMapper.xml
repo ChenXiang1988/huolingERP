@@ -2,15 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.huoling.erp.modules.ecom.automation.mapper.EcomAutoRuleMapper">
 
-    <!-- 创建人昵称来自 sys_user（只读 JOIN） -->
+    <!-- 创建人昵称由服务层通过 FlowIdentityProvider 批量回填 -->
     <select id="selectPageList" resultType="com.huoling.erp.modules.ecom.automation.entity.EcomAutoRule">
         SELECT r.id, r.name, r.trigger_code, r.status, r.scope_json, r.condition_json, r.actions_json, r.debounce_hours, r.daily_limit,
                r.template_code, r.trigger_count, r.last_trigger_time, r.last_result, r.remark, r.create_by, r.create_time, r.update_time,
-               u.nickname AS create_by_name,
-               (SELECT COUNT(*) FROM ecom_auto_log l WHERE l.rule_id = r.id AND l.result IN ('FAILED', 'PARTIAL') AND l.create_time &gt;= #{failedSince})
+                              (SELECT COUNT(*) FROM ecom_auto_log l WHERE l.rule_id = r.id AND l.result IN ('FAILED', 'PARTIAL') AND l.create_time &gt;= #{failedSince})
                    AS failed_count
         FROM ecom_auto_rule r
-        LEFT JOIN sys_user u ON u.id = r.create_by
         <where>
             <if test="keyword != null and keyword != ''">AND (r.name LIKE CONCAT('%', #{keyword}, '%') OR r.remark LIKE CONCAT('%', #{keyword}, '%'))</if>
             <if test="trigger != null">AND r.trigger_code = #{trigger}</if>

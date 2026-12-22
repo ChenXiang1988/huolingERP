@@ -8,6 +8,7 @@ import com.huoling.erp.modules.ecom.automation.entity.EcomAutoTodo;
 import com.huoling.erp.modules.ecom.automation.mapper.EcomAutoTodoMapper;
 import com.huoling.erp.modules.ecom.automation.model.AutoTodoStatus;
 import com.huoling.erp.modules.ecom.automation.trigger.AutoEvent;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 自动化待办提醒：规则动作创建，处理人在「待办提醒」页面查看、标为完成（也可重新打开）
@@ -25,6 +27,7 @@ import java.util.List;
 public class AutoTodoService {
 
     private final EcomAutoTodoMapper todoMapper;
+    private final EcomDisplayNames displayNames;
 
     /** 给每个处理人建一条（同一规则同一对象该处理人已有未完成的不重复），返回新建条数 */
     @Transactional
@@ -57,6 +60,8 @@ public class AutoTodoService {
     public PageResult<EcomAutoTodo> page(long current, long size, boolean mine, AutoTodoStatus status, String keyword) {
         Page<EcomAutoTodo> page = Page.of(current, size);
         todoMapper.selectPageList(page, mine ? SecurityUtils.getUserId() : null, status, keyword);
+        Map<Long, String> names = displayNames.users(page.getRecords().stream().map(EcomAutoTodo::getAssigneeId).toList());
+        page.getRecords().forEach(t -> t.setAssigneeName(names.get(t.getAssigneeId())));
         return PageResult.of(page);
     }
 

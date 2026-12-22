@@ -23,6 +23,7 @@ import com.huoling.erp.modules.ecom.dev.entity.Ecom1688OrderItem;
 import com.huoling.erp.modules.ecom.dev.mapper.Ecom1688OrderItemMapper;
 import com.huoling.erp.modules.ecom.dev.mapper.Ecom1688OrderMapper;
 import com.huoling.erp.modules.ecom.dev.model.Ali1688OrderStatus;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.scm.entity.ScmOrder;
 import com.huoling.erp.modules.scm.entity.ScmOrderItem;
 import com.huoling.erp.modules.scm.model.OrderKind;
@@ -66,6 +67,7 @@ public class Ali1688OrderService {
 
     private final Ecom1688OrderMapper orderMapper;
     private final Ecom1688OrderItemMapper itemMapper;
+    private final EcomDisplayNames displayNames;
     private final Ali1688AccountService accountService;
     private final Ali1688OfferService offerService;
     private final Ali1688Client client;
@@ -76,6 +78,7 @@ public class Ali1688OrderService {
     public PageResult<Ecom1688Order> page(long current, long size, Ali1688OrderStatus status, String keyword, Long scmOrderId) {
         Page<Ecom1688Order> page = Page.of(current, size);
         orderMapper.selectPageList(page, status, keyword, scmOrderId);
+        fillCreateByNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -84,6 +87,7 @@ public class Ali1688OrderService {
         if (o == null) {
             throw new BizException("ecom.error.dev.orderNotFound");
         }
+        o.setCreateByName(displayNames.nameOf(o.getCreateBy()));
         o.setItems(itemMapper.selectByOrderId(id));
         return o;
     }
@@ -104,7 +108,18 @@ public class Ali1688OrderService {
     /** 采购订单生成的 1688 采购单（采购订单详情中显示） */
     public List<Ecom1688Order> byScmOrder(Long scmOrderId) {
         scmOrderService.detail(OrderKind.PURCHASE, scmOrderId);
-        return orderMapper.selectByScmOrder(scmOrderId);
+        List<Ecom1688Order> orders = orderMapper.selectByScmOrder(scmOrderId);
+        fillCreateByNames(orders);
+        return orders;
+    }
+
+    /** 创建人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillCreateByNames(List<Ecom1688Order> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(Ecom1688Order::getCreateBy).toList());
+        rows.forEach(o -> o.setCreateByName(names.get(o.getCreateBy())));
     }
 
     // ---------------------------------------------------------------- 一键下单
@@ -146,8 +161,9 @@ public class Ali1688OrderService {
         groups.forEach((seller, lines) -> list.add(new PreviewGroup(seller.isEmpty() ? null : seller, sellerNames.get(seller), lines,
                 Decimals.money(Decimals.sum(lines, PreviewLine::amount)))));
         boolean canOrder = po.getStatus().isExecutable() && !list.isEmpty();
-        return new OrderPreview(po.getId(), po.getOrderNo(), po.getStatus(), po.getPartnerName(), canOrder, list, skipped,
-                orderMapper.selectByScmOrder(scmOrderId));
+        List<Ecom1688Order> existing = orderMapper.selectByScmOrder(scmOrderId);
+        fillCreateByNames(existing);
+        return new OrderPreview(po.getId(), po.getOrderNo(), po.getStatus(), po.getPartnerName(), canOrder, list, skipped, existing);
     }
 
     /** 采购订单中已经下过 1688 单（未取消 / 终止）的明细 */

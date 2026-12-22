@@ -3,12 +3,10 @@
 <mapper namespace="com.huoling.erp.modules.ecom.mapper.EcomAdRuleLogMapper">
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.ecom.entity.EcomAdRuleLog">
-        SELECT l.*, r.name AS rule_name, s.name AS store_name, c.name AS campaign_name, u.nickname AS applied_by_name
-        FROM ecom_ad_rule_log l
+        SELECT l.*, r.name AS rule_name, s.name AS store_name, c.name AS campaign_name FROM ecom_ad_rule_log l
         JOIN ecom_store s ON s.id = l.store_id
         LEFT JOIN ecom_ad_rule r ON r.id = l.rule_id
         LEFT JOIN ecom_ad_campaign c ON c.id = l.campaign_id
-        LEFT JOIN sys_user u ON u.id = l.applied_by
         <where>
             <if test="ruleId != null">l.rule_id = #{ruleId}</if>
             <if test="storeId != null">AND l.store_id = #{storeId}</if>

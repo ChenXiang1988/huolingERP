@@ -3,9 +3,7 @@
 <mapper namespace="com.huoling.erp.modules.ecom.assistant.mapper.EcomOpsReportSubMapper">
 
     <select id="selectListWithUser" resultType="com.huoling.erp.modules.ecom.assistant.entity.EcomOpsReportSub">
-        SELECT b.*, u.nickname AS user_name
-        FROM ecom_ops_report_sub b
-        LEFT JOIN sys_user u ON u.id = b.user_id
+        SELECT b.* FROM ecom_ops_report_sub b
         ORDER BY b.id
     </select>
 </mapper>

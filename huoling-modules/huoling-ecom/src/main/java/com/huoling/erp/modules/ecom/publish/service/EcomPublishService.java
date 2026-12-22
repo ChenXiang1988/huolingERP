@@ -23,6 +23,7 @@ import com.huoling.erp.modules.ecom.publish.mapper.EcomPublishItemMapper;
 import com.huoling.erp.modules.ecom.publish.mapper.EcomPublishLogMapper;
 import com.huoling.erp.modules.ecom.publish.model.PublishAction;
 import com.huoling.erp.modules.ecom.publish.model.PublishStatus;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -48,6 +50,7 @@ public class EcomPublishService {
 
     private final EcomPublishItemMapper itemMapper;
     private final EcomPublishLogMapper logMapper;
+    private final EcomDisplayNames displayNames;
     private final EcomListingMapper listingMapper;
     private final EcomStoreService storeService;
     private final EcomPublishDraftService draftService;
@@ -231,6 +234,9 @@ public class EcomPublishService {
     }
 
     public List<EcomPublishLog> logs(Long itemId) {
-        return logMapper.selectByItem(itemId);
+        List<EcomPublishLog> logs = logMapper.selectByItem(itemId);
+        Map<Long, String> names = displayNames.users(logs.stream().map(EcomPublishLog::getCreateBy).toList());
+        logs.forEach(l -> l.setOperatorName(names.get(l.getCreateBy())));
+        return logs;
     }
 }

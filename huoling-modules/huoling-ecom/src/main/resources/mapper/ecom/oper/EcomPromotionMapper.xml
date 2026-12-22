@@ -6,15 +6,14 @@
         p.id, p.name, p.store_id, p.promo_type, p.start_time, p.end_time, p.discount_percent, p.threshold_amount, p.reduce_amount, p.currency,
         p.fee_amount, p.fee_base, p.budget, p.status, p.push_status, p.platform_promo_id, p.push_message, p.push_time, p.owner_id, p.remark,
         p.create_by, p.create_time, p.update_time,
-        s.name AS store_name, s.platform, s.marketplace, u.nickname AS owner_name,
+        s.name AS store_name, s.platform, s.marketplace,
         (SELECT COUNT(*) FROM ecom_promotion_item i WHERE i.promotion_id = p.id) AS item_count
     </sql>
 
-    <!-- 负责人昵称来自 sys_user（只读 JOIN） -->
+    <!-- 负责人昵称由服务层通过 FlowIdentityProvider 批量回填 -->
     <sql id="joins">
         FROM ecom_promotion p
         JOIN ecom_store s ON s.id = p.store_id
-        LEFT JOIN sys_user u ON u.id = p.owner_id
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.ecom.oper.entity.EcomPromotion">

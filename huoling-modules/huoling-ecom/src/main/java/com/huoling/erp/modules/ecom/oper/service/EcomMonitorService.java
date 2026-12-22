@@ -36,6 +36,7 @@ import com.huoling.erp.modules.ecom.oper.model.EcomMonitorAlertType;
 import com.huoling.erp.modules.ecom.oper.model.EcomMonitorSource;
 import com.huoling.erp.modules.ecom.oper.model.EcomMonitorType;
 import com.huoling.erp.modules.ecom.oper.scope.EcomStoreScope;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomListingService;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import com.huoling.erp.modules.ecom.service.EcomSyncService;
@@ -86,6 +87,7 @@ public class EcomMonitorService {
     private final ConnectorRegistry channelRegistry;
     private final DictLookup dictLookup;
     private final UserLookup userLookup;
+    private final EcomDisplayNames displayNames;
     private final MessageSender messageSender;
     private final TransactionTemplate transactionTemplate;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
@@ -93,7 +95,8 @@ public class EcomMonitorService {
 
     public EcomMonitorService(EcomMonitorMapper monitorMapper, EcomMonitorSnapshotMapper snapshotMapper, EcomMonitorAlertMapper alertMapper,
                               EcomStoreService storeService, EcomListingService listingService, EcomSyncService syncService,
-                              ConnectorRegistry channelRegistry, DictLookup dictLookup, UserLookup userLookup, MessageSender messageSender,
+                              ConnectorRegistry channelRegistry, DictLookup dictLookup, UserLookup userLookup,
+                              EcomDisplayNames displayNames, MessageSender messageSender,
                               TransactionTemplate transactionTemplate, List<MonitorConnector> monitorConnectors,
                               org.springframework.context.ApplicationEventPublisher eventPublisher) {
         this.monitorMapper = monitorMapper;
@@ -105,6 +108,7 @@ public class EcomMonitorService {
         this.channelRegistry = channelRegistry;
         this.dictLookup = dictLookup;
         this.userLookup = userLookup;
+        this.displayNames = displayNames;
         this.messageSender = messageSender;
         this.transactionTemplate = transactionTemplate;
         this.eventPublisher = eventPublisher;
@@ -116,8 +120,17 @@ public class EcomMonitorService {
     public PageResult<EcomMonitor> page(long current, long size, MonitorQuery q) {
         Page<EcomMonitor> page = Page.of(current, size);
         monitorMapper.selectPageList(page, q);
+        fillNotifyUserNames(page.getRecords());
         enrich(page.getRecords());
         return PageResult.of(page);
+    }
+
+    private void fillNotifyUserNames(List<EcomMonitor> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomMonitor::getNotifyUserId).toList());
+        rows.forEach(m -> m.setNotifyUserName(names.get(m.getNotifyUserId())));
     }
 
     /** 未处理预警数、较上一次快照的变化 */
@@ -152,7 +165,9 @@ public class EcomMonitorService {
 
     /** 监控（店铺不可见时视为不存在） */
     public EcomMonitor require(Long id) {
-        return EcomStoreScope.require(() -> monitorMapper.selectDetail(id), "ecom.error.oper.monitorNotFound");
+        EcomMonitor m = EcomStoreScope.require(() -> monitorMapper.selectDetail(id), "ecom.error.oper.monitorNotFound");
+        m.setNotifyUserName(displayNames.nameOf(m.getNotifyUserId()));
+        return m;
     }
 
     /** 趋势：最近 days 天的快照（升序）与最近的预警 */
@@ -166,6 +181,7 @@ public class EcomMonitorService {
         Page<EcomMonitorAlert> page = Page.of(1, RECENT_ALERTS);
         page.setSearchCount(false);
         alertMapper.selectPageList(page, q);
+        fillAlertHandlerNames(page.getRecords());
         return new OperViews.MonitorTrend(snapshots, page.getRecords());
     }
 
@@ -629,7 +645,16 @@ public class EcomMonitorService {
     public PageResult<EcomMonitorAlert> alerts(long current, long size, AlertQuery q) {
         Page<EcomMonitorAlert> page = Page.of(current, size);
         alertMapper.selectPageList(page, q);
+        fillAlertHandlerNames(page.getRecords());
         return PageResult.of(page);
+    }
+
+    private void fillAlertHandlerNames(List<EcomMonitorAlert> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomMonitorAlert::getHandlerId).toList());
+        rows.forEach(a -> a.setHandlerName(names.get(a.getHandlerId())));
     }
 
     /** 未处理预警数（按类型），条件同列表（不含状态） */

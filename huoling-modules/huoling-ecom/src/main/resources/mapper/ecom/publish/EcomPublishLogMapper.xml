@@ -3,9 +3,7 @@
 <mapper namespace="com.huoling.erp.modules.ecom.publish.mapper.EcomPublishLogMapper">
 
     <select id="selectByItem" resultType="com.huoling.erp.modules.ecom.publish.entity.EcomPublishLog">
-        SELECT l.*, u.nickname AS operator_name
-        FROM ecom_publish_log l
-        LEFT JOIN sys_user u ON u.id = l.create_by
+        SELECT l.* FROM ecom_publish_log l
         WHERE l.item_id = #{itemId}
         ORDER BY l.id DESC
     </select>

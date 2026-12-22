@@ -1,6 +1,5 @@
 package com.huoling.erp.modules.ecom.automation.mapper;
 
-import com.huoling.erp.modules.ecom.automation.dto.AutoViews;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDate;
@@ -59,13 +58,4 @@ public interface EcomAutoScanMapper {
 
     List<Map<String, Object>> selectCompetitorLower(@Param("since") LocalDateTime since);
 
-    // ---------------------------------------------------------------- 接收人
-
-    /** 角色下正常状态的内部用户 */
-    List<Long> selectRoleUsers(@Param("roleIds") Collection<Long> roleIds);
-
-    List<AutoViews.RoleOption> selectRoles();
-
-    /** 用户昵称（试运行描述接收人） */
-    List<Map<String, Object>> selectUserNames(@Param("ids") Collection<Long> ids);
 }

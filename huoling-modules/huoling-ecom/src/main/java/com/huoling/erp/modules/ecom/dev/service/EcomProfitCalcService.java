@@ -27,6 +27,7 @@ import com.huoling.erp.modules.ecom.fba.service.FbaFeeCalculator;
 import com.huoling.erp.modules.ecom.fba.service.FbaRateService;
 import com.huoling.erp.modules.ecom.model.EcomPlatform;
 import com.huoling.erp.modules.ecom.model.TaxType;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomLogisticsService;
 import com.huoling.erp.modules.ecom.service.EcomTaxService;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.DoubleUnaryOperator;
 
 /**
@@ -63,6 +65,7 @@ public class EcomProfitCalcService {
 
     private final EcomCommissionRateMapper rateMapper;
     private final EcomProfitSchemeMapper schemeMapper;
+    private final EcomDisplayNames displayNames;
     private final EcomLogisticsService logisticsService;
     private final EcomTaxService taxService;
     private final ExchangeRateProvider exchangeRateProvider;
@@ -271,6 +274,11 @@ public class EcomProfitCalcService {
     public PageResult<EcomProfitScheme> pageSchemes(long current, long size, Long projectId, String keyword) {
         Page<EcomProfitScheme> page = Page.of(current, size);
         schemeMapper.selectPageList(page, projectId, keyword);
+        List<EcomProfitScheme> rows = page.getRecords();
+        if (!rows.isEmpty()) {
+            Map<Long, String> names = displayNames.users(rows.stream().map(EcomProfitScheme::getCreateBy).toList());
+            rows.forEach(s -> s.setCreateByName(names.get(s.getCreateBy())));
+        }
         return PageResult.of(page);
     }
 
@@ -279,6 +287,7 @@ public class EcomProfitCalcService {
         if (s == null) {
             throw new BizException("ecom.error.dev.schemeNotFound");
         }
+        s.setCreateByName(displayNames.nameOf(s.getCreateBy()));
         return s;
     }
 

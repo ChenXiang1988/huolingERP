@@ -3,9 +3,8 @@
 <mapper namespace="com.huoling.erp.modules.ecom.mapper.EcomAdRuleMapper">
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.ecom.entity.EcomAdRule">
-        SELECT r.*, u.nickname AS owner_name, COALESCE(p.cnt, 0) AS pending_count
+        SELECT r.*, COALESCE(p.cnt, 0) AS pending_count
         FROM ecom_ad_rule r
-        LEFT JOIN sys_user u ON u.id = r.owner_id
         LEFT JOIN (SELECT rule_id, COUNT(*) AS cnt FROM ecom_ad_rule_log WHERE status = 'PENDING' GROUP BY rule_id) p ON p.rule_id = r.id
         <where>
             <if test="status != null">r.status = #{status}</if>

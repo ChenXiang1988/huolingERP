@@ -26,6 +26,7 @@ import com.huoling.erp.modules.ecom.entity.EcomOrder;
 import com.huoling.erp.modules.ecom.entity.EcomStore;
 import com.huoling.erp.modules.ecom.mapper.EcomFeedbackMapper;
 import com.huoling.erp.modules.ecom.mapper.EcomReviewMapper;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -54,6 +55,7 @@ public class EcomReviewService {
 
     private final EcomReviewMapper reviewMapper;
     private final EcomFeedbackMapper feedbackMapper;
+    private final EcomDisplayNames displayNames;
     private final EcomStoreService storeService;
     private final EcomCsSupport support;
     private final MessageConnectorRegistry registry;
@@ -69,6 +71,7 @@ public class EcomReviewService {
     public PageResult<EcomReview> page(long current, long size, ReviewQuery q) {
         Page<EcomReview> page = Page.of(current, size);
         reviewMapper.selectPageList(page, q, CsConstants.LOW_RATING);
+        fillReviewHandlerNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -77,6 +80,7 @@ public class EcomReviewService {
         if (r == null) {
             throw new BizException("ecom.error.cs.reviewNotFound");
         }
+        r.setHandlerName(displayNames.nameOf(r.getHandlerId()));
         return r;
     }
 
@@ -125,7 +129,25 @@ public class EcomReviewService {
     public PageResult<EcomFeedback> feedbackPage(long current, long size, ReviewQuery q) {
         Page<EcomFeedback> page = Page.of(current, size);
         feedbackMapper.selectPageList(page, q);
+        fillFeedbackHandlerNames(page.getRecords());
         return PageResult.of(page);
+    }
+
+    /** 处理人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillReviewHandlerNames(List<EcomReview> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomReview::getHandlerId).toList());
+        rows.forEach(r -> r.setHandlerName(names.get(r.getHandlerId())));
+    }
+
+    private void fillFeedbackHandlerNames(List<EcomFeedback> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomFeedback::getHandlerId).toList());
+        rows.forEach(f -> f.setHandlerName(names.get(f.getHandlerId())));
     }
 
     // ---------------------------------------------------------------- 写入
@@ -293,6 +315,7 @@ public class EcomReviewService {
         if (f == null) {
             throw new BizException("ecom.error.cs.reviewNotFound");
         }
+        f.setHandlerName(displayNames.nameOf(f.getHandlerId()));
         return f;
     }
 

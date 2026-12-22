@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 自动化触发器取数（只读）。跨模块的表（sys_user、sys_role、wms_warehouse）只做只读 JOIN -->
+<!-- 自动化触发器取数（只读）。跨模块的表（wms_warehouse）只做只读 JOIN；接收人、角色由 FlowIdentityProvider 提供 -->
 <mapper namespace="com.huoling.erp.modules.ecom.automation.mapper.EcomAutoScanMapper">
 
     <!-- ============================================================ 订单 -->
@@ -205,23 +205,4 @@
           AND c.id = (SELECT MAX(x.id) FROM ecom_competitor_price x WHERE x.listing_id = l.id)
     </select>
 
-    <!-- ============================================================ 接收人 -->
-
-    <select id="selectRoleUsers" resultType="java.lang.Long">
-        SELECT DISTINCT u.id
-        FROM sys_user u
-        JOIN sys_user_role ur ON ur.user_id = u.id
-        JOIN sys_role r ON r.id = ur.role_id AND r.status = 1
-        WHERE u.status = 1 AND u.supplier_id IS NULL AND u.customer_id IS NULL AND ur.role_id IN
-        <foreach collection="roleIds" item="id" open="(" separator="," close=")">#{id}</foreach>
-    </select>
-
-    <select id="selectRoles" resultType="com.huoling.erp.modules.ecom.automation.dto.AutoViews$RoleOption">
-        SELECT r.id, r.name FROM sys_role r WHERE r.status = 1 ORDER BY r.sort, r.id
-    </select>
-
-    <select id="selectUserNames" resultType="java.util.Map">
-        SELECT u.id AS "id", u.nickname AS "nickname" FROM sys_user u WHERE u.id IN
-        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
-    </select>
 </mapper>

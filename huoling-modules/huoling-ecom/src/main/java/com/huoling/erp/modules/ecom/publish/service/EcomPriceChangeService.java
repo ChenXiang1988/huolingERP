@@ -29,6 +29,7 @@ import com.huoling.erp.modules.ecom.publish.model.PriceAdjustMode;
 import com.huoling.erp.modules.ecom.publish.model.PriceChangeSource;
 import com.huoling.erp.modules.ecom.publish.model.PriceChangeStatus;
 import com.huoling.erp.modules.ecom.publish.model.PriceChangeType;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -66,6 +67,7 @@ public class EcomPriceChangeService {
     private static final DateTimeFormatter BATCH = DateTimeFormatter.ofPattern("yyMMddHHmmss");
 
     private final EcomPriceChangeMapper changeMapper;
+    private final EcomDisplayNames displayNames;
     private final EcomListingMapper listingMapper;
     private final EcomStoreService storeService;
     private final EcomPriceTemplateService priceTemplateService;
@@ -83,6 +85,8 @@ public class EcomPriceChangeService {
         changeMapper.selectPageList(page, storeId, listingId, StringUtils.hasText(keyword) ? keyword.trim() : null, changeType, source, status,
                 StringUtils.hasText(batchNo) ? batchNo.trim() : null, beginDate == null ? null : beginDate.atStartOfDay(),
                 endDate == null ? null : endDate.plusDays(1).atStartOfDay());
+        Map<Long, String> names = displayNames.users(page.getRecords().stream().map(EcomPriceChange::getCreateBy).toList());
+        page.getRecords().forEach(r -> r.setOperatorName(names.get(r.getCreateBy())));
         return PageResult.of(page);
     }
 

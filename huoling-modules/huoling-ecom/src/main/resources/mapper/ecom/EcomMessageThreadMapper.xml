@@ -3,13 +3,12 @@
 <mapper namespace="com.huoling.erp.modules.ecom.mapper.EcomMessageThreadMapper">
 
     <sql id="columns">
-        t.*, s.name AS store_name, u.nickname AS owner_name
+        t.*, s.name AS store_name
     </sql>
 
     <sql id="joins">
         FROM ecom_message_thread t
         JOIN ecom_store s ON s.id = t.store_id
-        LEFT JOIN sys_user u ON u.id = t.owner_id
     </sql>
 
     <!-- 列表条件（不含状态） -->

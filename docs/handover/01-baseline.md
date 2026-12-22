@@ -88,9 +88,10 @@ $env:HUOLING_ECOM_DEMO_DATA = 'false'
   - `FinSettlementIntegrationTests`（5 个用例）：手工应收单收款核销后单据为已核销、已核销金额=100、收款单为 APPROVED 且再次确认被拒（非草稿）；核销金额超过未核销金额被拒；非现金/银行科目被拒；只读账号新建收款返回 403；已生效收款生成借贷平衡凭证（现金科目借 120 / 应收账款贷 120，总计相等）且不重复生成。
 - 运行方式：`./mvnw -B clean package`（测试阶段自动执行，需本机 Docker 可拉取/已有 `postgres:16` 镜像，不依赖本机已装 PostgreSQL）；也可 `./mvnw -B -pl huoling-admin -am test -Dtest=WmsStockIntegrationTests,FinSettlementIntegrationTests -Dsurefire.failIfNoSpecifiedTests=false` 单独运行。
 - 2026-12-20 实测：`mvnw -B clean package` 全量构建成功，`huoling-admin` 共 13 个集成测试全部通过（0 失败 / 0 错误）：`AuthIntegrationTests` 4 个、`WmsStockIntegrationTests` 4 个、`FinSettlementIntegrationTests` 5 个；生成对应 `huoling-admin/target/surefire-reports/TEST-*.xml`。
+- **2026-12-22 测试补充**：新增 `DashboardIntegrationTests`（1 个，首页经营卡片经 Provider 取数）与 `EcomDisplayNameIntegrationTests`（2 个：订单操作日志的创建人、自动化待办的处理人显示名回填，覆盖有账号、空用户、不存在的用户）。`mvnw.cmd -B -pl huoling-admin -am test` 实测 16 个集成测试全部通过（0 失败 / 0 错误）：`AuthIntegrationTests` 4、`DashboardIntegrationTests` 1、`EcomDisplayNameIntegrationTests` 2、`FinSettlementIntegrationTests` 5、`WmsStockIntegrationTests` 4。
 - 覆盖范围包括登录/鉴权冒烟、WMS 手工出入库与库存/成本、FIN 收款核销与凭证生成的成功与失败分支；`docs/reference/development.md` 提到的 `EcomTests`、`EcomProfitFinanceTests`、`AiDemoContracts`、`ForecastEngineTest` 等 ecom/scm/ai 业务测试在当前检出中仍不存在，文档中“测试 …”的表述大多已经过时。
 
-因此：**不要用 `./mvnw test` 的绿色结果证明业务全部正确。** 当前自动化测试覆盖登录/鉴权、WMS 库存/成本、FIN 收款核销/凭证生成，ecom/scm/ai/审批流/多租户等业务规则仍需按风险补齐测试或手工调用接口验证；重要业务改动应先补齐对应测试。
+因此：**不要用 `./mvnw test` 的绿色结果证明业务全部正确。** 当前自动化测试覆盖登录/鉴权、Dashboard Provider 取数、WMS 库存/成本、FIN 收款核销/凭证生成，以及电商显示名回填；ecom 其它业务规则与 scm/ai/审批流/多租户仍需按风险补齐测试或手工调用接口验证；重要业务改动应先补齐对应测试。
 
 ## 5. 可重复的本地验证步骤
 

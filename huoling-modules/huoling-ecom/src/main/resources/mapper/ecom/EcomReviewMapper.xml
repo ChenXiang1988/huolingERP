@@ -22,13 +22,12 @@
     <sql id="columns">
         r.id, r.store_id, r.platform, r.review_id, r.platform_item_id, r.seller_sku, r.listing_id, r.rating, r.title, r.content, r.reviewer,
         r.review_date, r.order_id, r.platform_order_no, r.replied, r.reply_content, r.reply_time, r.handle_status, r.handler_id, r.handle_note,
-        r.source, r.create_time, r.update_time, s.name AS store_name, u.nickname AS handler_name, l.title AS listing_title
+        r.source, r.create_time, r.update_time, s.name AS store_name, l.title AS listing_title
     </sql>
 
     <sql id="joins">
         FROM ecom_review r
         JOIN ecom_store s ON s.id = r.store_id
-        LEFT JOIN sys_user u ON u.id = r.handler_id
         LEFT JOIN ecom_listing l ON l.id = r.listing_id
     </sql>
 

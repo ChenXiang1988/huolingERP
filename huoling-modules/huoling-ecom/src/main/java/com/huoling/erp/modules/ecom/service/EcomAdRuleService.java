@@ -80,6 +80,7 @@ public class EcomAdRuleService {
 
     private final EcomAdRuleMapper ruleMapper;
     private final EcomAdRuleLogMapper logMapper;
+    private final EcomDisplayNames displayNames;
     private final EcomAdCampaignMapper campaignMapper;
     private final EcomAdGroupMapper groupMapper;
     private final EcomAdTargetMapper targetMapper;
@@ -95,8 +96,18 @@ public class EcomAdRuleService {
     public PageResult<EcomAdRule> page(long current, long size, String keyword, EnableStatus status) {
         Page<EcomAdRule> page = Page.of(current, size);
         ruleMapper.selectPageList(page, keyword == null ? null : keyword.trim(), status);
+        fillOwnerNames(page.getRecords());
         page.getRecords().forEach(EcomAdRuleService::readConditions);
         return PageResult.of(page);
+    }
+
+    /** 负责人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillOwnerNames(List<EcomAdRule> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomAdRule::getOwnerId).toList());
+        rows.forEach(r -> r.setOwnerName(names.get(r.getOwnerId())));
     }
 
     public EcomAdRule get(Long id) {
@@ -104,6 +115,7 @@ public class EcomAdRuleService {
         if (r == null) {
             throw new BizException("ecom.error.ads.ruleNotFound");
         }
+        r.setOwnerName(displayNames.nameOf(r.getOwnerId()));
         return readConditions(r);
     }
 
@@ -555,7 +567,17 @@ public class EcomAdRuleService {
         Page<EcomAdRuleLog> page = Page.of(current, size);
         logMapper.selectPageList(page, ruleId, storeId, status, source, begin == null ? null : begin.atStartOfDay(),
                 end == null ? null : end.plusDays(1).atStartOfDay(), keyword == null || keyword.isBlank() ? null : keyword.trim());
+        fillAppliedByNames(page.getRecords());
         return PageResult.of(page);
+    }
+
+    /** 处理人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillAppliedByNames(List<EcomAdRuleLog> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomAdRuleLog::getAppliedBy).toList());
+        rows.forEach(l -> l.setAppliedByName(names.get(l.getAppliedBy())));
     }
 
     /**

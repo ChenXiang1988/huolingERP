@@ -12,11 +12,8 @@ import java.util.Map;
  */
 public interface EcomOperReportMapper {
 
-    /** 店铺（含停用）：storeId、code、name、platform、marketplace、currency、ownerId、ownerName、status */
+    /** 店铺（含停用）：storeId、code、name、platform、marketplace、currency、ownerId、status（负责人显示名由 Service 回填） */
     List<Map<String, Object>> selectStores();
-
-    /** 运营人员（有负责店铺的用户）：userId、nickname */
-    List<Map<String, Object>> selectOwners();
 
     /** 按店铺的订单数、销售额、利润（本位币，不含已取消）：storeId、orders、sales、profit */
     List<Map<String, Object>> selectOrderTotals(@Param("begin") LocalDateTime begin, @Param("end") LocalDateTime end);

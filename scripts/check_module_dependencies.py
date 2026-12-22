@@ -11,7 +11,7 @@
   Java 中的 @DataPermission(table = "...")，以及跨模块 <include refid="com.huoling.erp.modules.<模块>...">。
 - 表归属按表名前缀映射：sys→system、ecom→ecom、wms→wms、scm→scm、fin→fin、ai→ai、wf→workflow。
 - 若模块引用了另一个模块的表，但该模块不在其 pom.xml 直接或传递依赖闭包内，记为违规。
-- 历史遗留违规登记在 scripts/module-dependency-baseline.txt；出现新的违规时退出码为 1。
+- 历史遗留违规登记在 scripts/module-dependency-baseline.txt；出现新的违规时退出码为 1，基线清空（只剩注释头）后仍可正常通过。
 - --write-baseline 重写基线文件（仅在评审确认后使用）。
 """
 import glob
@@ -210,7 +210,8 @@ def main():
         print(f"[xml-error] {err}", file=sys.stderr)
 
     baseline = set()
-    if os.path.exists(baseline_path):
+    baseline_exists = os.path.exists(baseline_path)
+    if baseline_exists:
         with open(baseline_path, encoding="utf-8") as fh:
             for line in fh:
                 line = line.strip()
@@ -242,10 +243,10 @@ def main():
         for item in new_violations:
             print(f"  - {item}")
         return 1
-    if not baseline:
-        print("baseline file missing/empty; run with --write-baseline to record the current set")
+    if not baseline_exists:
+        print("baseline file missing; run with --write-baseline to record the current set")
         return 1
-    print("OK: no new module dependency violations")
+    print("OK: no new module dependency violations" if baseline else "OK: module dependency baseline is empty and there are no violations")
     return 0
 
 

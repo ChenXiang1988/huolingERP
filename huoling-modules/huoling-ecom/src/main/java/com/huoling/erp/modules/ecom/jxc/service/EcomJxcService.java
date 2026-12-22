@@ -9,6 +9,7 @@ import com.huoling.erp.modules.ecom.jxc.dto.JxcQuery;
 import com.huoling.erp.modules.ecom.jxc.dto.JxcViews;
 import com.huoling.erp.modules.ecom.mapper.EcomJxcMapper;
 import com.huoling.erp.modules.ecom.jxc.model.JxcDimension;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.fin.dto.AdjustRow;
 import com.huoling.erp.modules.fin.model.AdjustMode;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,7 @@ public class EcomJxcService {
     private static final int TOP_CUSTOMERS = 10;
 
     private final EcomJxcMapper jxcMapper;
+    private final EcomDisplayNames displayNames;
 
     // ---------------------------------------------------------------- 销售 / 进货
 
@@ -68,7 +70,9 @@ public class EcomJxcService {
         prepare(sales, q, MAX_DAYS);
         boolean bottom = AdjustMode.orDefault(q.getAdjustMode()) == AdjustMode.BOTTOM;
         Page<JxcViews.DetailRow> page = jxcMapper.selectDetail(Page.of(current, size), sales, q);
-        page.getRecords().forEach(r -> fillDetail(sales, bottom, r));
+        List<JxcViews.DetailRow> records = page.getRecords();
+        fillDetailSalesmen(sales, records);
+        records.forEach(r -> fillDetail(sales, bottom, r));
         JxcViews.SummaryRow total = total(sales, q);
         return new JxcViews.DetailPage(page.getRecords(), page.getTotal(), adjustments(sales, bottom, total), total);
     }
@@ -80,6 +84,7 @@ public class EcomJxcService {
         boolean bottom = AdjustMode.orDefault(q.getAdjustMode()) == AdjustMode.BOTTOM;
         List<JxcViews.DetailRow> list = jxcMapper.selectDetailList(sales, q, EXPORT_LIMIT + 1);
         List<JxcViews.DetailRow> rows = new ArrayList<>(list.subList(0, Math.min(list.size(), EXPORT_LIMIT)));
+        fillDetailSalesmen(sales, rows);
         rows.forEach(r -> fillDetail(sales, bottom, r));
         JxcViews.SummaryRow total = total(sales, q);
         return new JxcViews.DetailExport(rows, list.size() > EXPORT_LIMIT, adjustments(sales, bottom, total), total);
@@ -93,7 +98,9 @@ public class EcomJxcService {
     public JxcViews.DocPage docs(boolean sales, JxcQuery q, long current, long size) {
         prepare(sales, q, MAX_DAYS);
         Page<JxcViews.DocRow> page = jxcMapper.selectDocs(Page.of(current, size), sales, q);
-        page.getRecords().forEach(r -> fillDoc(sales, r));
+        List<JxcViews.DocRow> records = page.getRecords();
+        fillDocSalesmen(sales, records);
+        records.forEach(r -> fillDoc(sales, r));
         return new JxcViews.DocPage(page.getRecords(), page.getTotal(), total(sales, q));
     }
 
@@ -103,6 +110,7 @@ public class EcomJxcService {
         prepare(sales, q, MAX_DAYS);
         List<JxcViews.DocRow> list = jxcMapper.selectDocList(sales, q, EXPORT_LIMIT + 1);
         List<JxcViews.DocRow> rows = new ArrayList<>(list.subList(0, Math.min(list.size(), EXPORT_LIMIT)));
+        fillDocSalesmen(sales, rows);
         rows.forEach(r -> fillDoc(sales, r));
         return new JxcViews.DocExport(rows, list.size() > EXPORT_LIMIT, total(sales, q));
     }
@@ -190,7 +198,40 @@ public class EcomJxcService {
             }
             fillSummary(sales, r);
         });
+        if (dim == JxcDimension.SALESMAN) {
+            Map<Long, String> names = displayNames.users(rows.stream().map(r -> parseId(r.getGroupKey())).toList());
+            rows.forEach(r -> r.setGroupName(names.get(parseId(r.getGroupKey()))));
+        }
         return new JxcViews.Summary(rows, total, list.size() > SUMMARY_LIMIT);
+    }
+
+    /** 明细行业务员显示名：按 salesmanId 批量回填（销售报表才有业务员） */
+    private void fillDetailSalesmen(boolean sales, List<JxcViews.DetailRow> rows) {
+        if (!sales || rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(JxcViews.DetailRow::getSalesmanId).toList());
+        rows.forEach(r -> r.setSalesmanName(names.get(r.getSalesmanId())));
+    }
+
+    /** 单据行业务员显示名：按 salesmanId 批量回填（销售报表才有业务员） */
+    private void fillDocSalesmen(boolean sales, List<JxcViews.DocRow> rows) {
+        if (!sales || rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(JxcViews.DocRow::getSalesmanId).toList());
+        rows.forEach(r -> r.setSalesmanName(names.get(r.getSalesmanId())));
+    }
+
+    private static Long parseId(String key) {
+        if (key == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(key);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** 符合条件的全部明细的合计（汇总的合计行、明细和单据列表的合计都取它，口径一致） */

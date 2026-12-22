@@ -22,7 +22,7 @@ public interface EcomStoreMemberMapper extends BaseMapper<EcomStoreMember> {
     IPage<OperViews.StoreAuthRow> selectStorePage(IPage<OperViews.StoreAuthRow> page, @Param("keyword") String keyword,
                                                   @Param("platform") EcomPlatform platform, @Param("userId") Long userId);
 
-    /** 店铺的授权成员（含用户名、昵称、店铺名） */
+    /** 店铺的授权成员（含店铺名；用户名、昵称由 Service 回填） */
     List<EcomStoreMember> selectByStoreIds(@Param("storeIds") Collection<Long> storeIds);
 
     /** 用户被授权的店铺 */
@@ -33,10 +33,4 @@ public interface EcomStoreMemberMapper extends BaseMapper<EcomStoreMember> {
 
     /** 批量授权（单条多值 INSERT） */
     int insertBatch(@Param("items") List<EcomStoreMember> items);
-
-    /** 按登录名查找账号 ID（演示数据用，只读） */
-    Long selectUserIdByUsername(@Param("username") String username);
-
-    /** 用户昵称（只读），不存在为 null */
-    String selectNickname(@Param("userId") Long userId);
 }

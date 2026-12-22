@@ -133,9 +133,7 @@
     </select>
 
     <select id="selectStores" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$StoreAttr">
-        SELECT s.id AS store_id, s.name AS store_name, s.platform, s.marketplace, s.currency, s.owner_id, u.nickname AS owner_name
-        FROM ecom_store s
-        LEFT JOIN sys_user u ON u.id = s.owner_id
+        SELECT s.id AS store_id, s.name AS store_name, s.platform, s.marketplace, s.currency, s.owner_id FROM ecom_store s
     </select>
 
     <select id="selectSkuAttrs" resultType="com.huoling.erp.modules.ecom.dto.EcomProfitViews$SkuAttr">

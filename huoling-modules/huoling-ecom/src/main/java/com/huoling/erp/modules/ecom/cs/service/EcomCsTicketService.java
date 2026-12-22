@@ -24,6 +24,7 @@ import com.huoling.erp.modules.ecom.model.EcomOrderStatus;
 import com.huoling.erp.modules.ecom.model.EcomOrderType;
 import com.huoling.erp.modules.ecom.model.FulfillmentType;
 import com.huoling.erp.modules.ecom.model.ReturnType;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomOrderService;
 import com.huoling.erp.modules.ecom.service.EcomOrderManualService;
 import com.huoling.erp.modules.ecom.service.EcomReturnService;
@@ -34,6 +35,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -55,6 +57,7 @@ public class EcomCsTicketService {
     static final String RESEND_SUFFIX = "-RS";
 
     private final EcomCsTicketMapper ticketMapper;
+    private final EcomDisplayNames displayNames;
     private final EcomReviewMapper reviewMapper;
     private final EcomFeedbackMapper feedbackMapper;
     private final EcomCsThreadService threadService;
@@ -67,11 +70,23 @@ public class EcomCsTicketService {
     public PageResult<EcomCsTicket> page(long current, long size, Long storeId, CsTicketType ticketType, CsSourceType sourceType, String keyword) {
         Page<EcomCsTicket> page = Page.of(current, size);
         ticketMapper.selectPageList(page, storeId, ticketType, sourceType, keyword);
+        fillCreateByNames(page.getRecords());
         return PageResult.of(page);
     }
 
-    public java.util.List<EcomCsTicket> bySource(CsSourceType type, Long sourceId) {
-        return ticketMapper.selectBySource(type, sourceId);
+    public List<EcomCsTicket> bySource(CsSourceType type, Long sourceId) {
+        List<EcomCsTicket> rows = ticketMapper.selectBySource(type, sourceId);
+        fillCreateByNames(rows);
+        return rows;
+    }
+
+    /** 创建人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillCreateByNames(List<EcomCsTicket> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomCsTicket::getCreateBy).toList());
+        rows.forEach(k -> k.setCreateByName(names.get(k.getCreateBy())));
     }
 
     @Transactional

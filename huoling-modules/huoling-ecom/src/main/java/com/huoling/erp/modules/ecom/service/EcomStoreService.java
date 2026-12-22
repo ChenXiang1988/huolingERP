@@ -57,10 +57,12 @@ public class EcomStoreService {
     private final DictLookup dictLookup;
     private final CredentialCipher cipher;
     private final ConnectorRegistry connectorRegistry;
+    private final EcomDisplayNames displayNames;
 
     public PageResult<EcomStore> page(long current, long size, String keyword, EcomPlatform platform, EnableStatus status) {
         Page<EcomStore> page = Page.of(current, size);
         storeMapper.selectPageList(page, keyword, platform, status);
+        fillOwnerNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -69,8 +71,18 @@ public class EcomStoreService {
         if (s == null) {
             throw new BizException("ecom.error.storeNotFound");
         }
+        fillOwnerNames(List.of(s));
         s.setCredentials(null);
         return s;
+    }
+
+    /** 负责人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillOwnerNames(List<EcomStore> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> users = displayNames.users(rows.stream().map(EcomStore::getOwnerId).toList());
+        rows.forEach(r -> r.setOwnerName(users.get(r.getOwnerId())));
     }
 
     public EcomStore get(Long id) {

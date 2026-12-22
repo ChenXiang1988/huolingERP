@@ -3,16 +3,13 @@
 <mapper namespace="com.huoling.erp.modules.ecom.mapper.EcomPurchasePlanMapper">
 
     <sql id="columns">
-        p.*, w.name AS warehouse_name, u.nickname AS create_by_name, au.nickname AS approve_by_name,
-        COALESCE(agg.item_count, 0) AS item_count, COALESCE(agg.ordered_qty, 0) AS ordered_qty, COALESCE(agg.arrived_qty, 0) AS arrived_qty
+        p.*, w.name AS warehouse_name,         COALESCE(agg.item_count, 0) AS item_count, COALESCE(agg.ordered_qty, 0) AS ordered_qty, COALESCE(agg.arrived_qty, 0) AS arrived_qty
     </sql>
 
     <!-- 明细汇总：已下单 = 已生成且订单仍存在的明细数量；已到货 = 对应订单明细的已入库数量（只读引用供应链的订单表） -->
     <sql id="joins">
         FROM ecom_purchase_plan p
         LEFT JOIN wms_warehouse w ON w.id = p.warehouse_id
-        LEFT JOIN sys_user u ON u.id = p.create_by
-        LEFT JOIN sys_user au ON au.id = p.approve_by
         LEFT JOIN (SELECT it.plan_id, COUNT(*) AS item_count,
                           SUM(CASE WHEN o.id IS NOT NULL THEN it.qty ELSE 0 END) AS ordered_qty,
                           SUM(COALESCE(arr.qty, 0)) AS arrived_qty

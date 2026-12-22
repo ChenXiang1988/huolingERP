@@ -24,6 +24,7 @@ import com.huoling.erp.modules.ecom.oper.model.EcomPromoPhase;
 import com.huoling.erp.modules.ecom.oper.model.EcomPromoPushStatus;
 import com.huoling.erp.modules.ecom.oper.model.EcomPromoStatus;
 import com.huoling.erp.modules.ecom.oper.scope.EcomStoreScope;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomListingService;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import com.huoling.erp.modules.ecom.service.EcomSyncService;
@@ -66,11 +67,13 @@ public class EcomPromotionService {
     private final ExchangeRateProvider exchangeRateProvider;
     private final DictLookup dictLookup;
     private final UserLookup userLookup;
+    private final EcomDisplayNames displayNames;
     private final Map<EcomPlatform, PromotionConnector> connectors = new EnumMap<>(EcomPlatform.class);
 
     public EcomPromotionService(EcomPromotionMapper promotionMapper, EcomPromotionItemMapper itemMapper, EcomStoreService storeService,
                                 EcomListingService listingService, EcomSyncService syncService, ConnectorRegistry channelRegistry,
                                 ExchangeRateProvider exchangeRateProvider, DictLookup dictLookup, UserLookup userLookup,
+                                EcomDisplayNames displayNames,
                                 List<PromotionConnector> promotionConnectors) {
         this.promotionMapper = promotionMapper;
         this.itemMapper = itemMapper;
@@ -81,6 +84,7 @@ public class EcomPromotionService {
         this.exchangeRateProvider = exchangeRateProvider;
         this.dictLookup = dictLookup;
         this.userLookup = userLookup;
+        this.displayNames = displayNames;
         promotionConnectors.forEach(c -> connectors.put(c.platform(), c));
     }
 
@@ -91,6 +95,7 @@ public class EcomPromotionService {
         q.setEndNext(q.getEndDate() == null ? null : q.getEndDate().plusDays(1).atStartOfDay());
         Page<EcomPromotion> page = Page.of(current, size);
         promotionMapper.selectPageList(page, q);
+        fillOwnerNames(page.getRecords());
         page.getRecords().forEach(this::decorate);
         return PageResult.of(page);
     }
@@ -103,8 +108,17 @@ public class EcomPromotionService {
 
     public EcomPromotion require(Long id) {
         EcomPromotion p = EcomStoreScope.require(() -> promotionMapper.selectDetail(id), "ecom.error.oper.promoNotFound");
+        fillOwnerNames(List.of(p));
         decorate(p);
         return p;
+    }
+
+    private void fillOwnerNames(List<EcomPromotion> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomPromotion::getOwnerId).toList());
+        rows.forEach(p -> p.setOwnerName(names.get(p.getOwnerId())));
     }
 
     private List<EcomPromotionItem> items(Long id) {
@@ -131,7 +145,9 @@ public class EcomPromotionService {
     /** 促销日历：与 [begin, end] 有交集、未取消的活动 */
     public List<OperViews.CalendarItem> calendar(LocalDate begin, LocalDate end, Long storeId) {
         LocalDateTime now = LocalDateTime.now();
-        return promotionMapper.selectCalendar(begin.atStartOfDay(), end.plusDays(1).atStartOfDay(), storeId).stream().map(p -> {
+        List<EcomPromotion> rows = promotionMapper.selectCalendar(begin.atStartOfDay(), end.plusDays(1).atStartOfDay(), storeId);
+        fillOwnerNames(rows);
+        return rows.stream().map(p -> {
             EcomPromoPhase ph = phase(p, now);
             return new OperViews.CalendarItem(p.getId(), p.getName(), p.getStoreId(), p.getStoreName(), p.getPlatform(), p.getPromoType(),
                     p.getStartTime(), p.getEndTime(), p.getStatus().name(), ph == null ? null : ph.name(), p.getItemCount());

@@ -98,6 +98,9 @@ public final class JxcViews {
         private LocalDate bizDate;
         private String partnerName;
         private String salesmanName;
+        /** 业务员 ID（数据库取数，由 Service 回填 salesmanName） */
+        @JsonIgnore
+        private Long salesmanId;
         private String warehouseName;
         private String materialCode;
         private String materialName;
@@ -162,6 +165,9 @@ public final class JxcViews {
         private LocalDate bizDate;
         private String partnerName;
         private String salesmanName;
+        /** 业务员 ID（数据库取数，由 Service 回填 salesmanName） */
+        @JsonIgnore
+        private Long salesmanId;
         /** 表头仓库 */
         private String warehouseName;
         /** 属于汇总项的明细行数 */
