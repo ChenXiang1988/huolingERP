@@ -50,10 +50,10 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/huoling-erp-${{ matrix.name }}
+          # latest 由 flavor 默认的 latest=auto 生成：仅非预发布的语义化版本会打 latest，v0.0.0-test 等预发布不会覆盖正式 latest
           tags: |
             type=semver,pattern={{version}},value=${{ env.TAG }}
             type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
-            type=raw,value=latest
           labels: |
             org.opencontainers.image.title=${{ matrix.title }}
             org.opencontainers.image.description=面向跨境电商卖家的开源 ERP：多平台店铺、订单、海外仓与 FBA、结算与利润分析
