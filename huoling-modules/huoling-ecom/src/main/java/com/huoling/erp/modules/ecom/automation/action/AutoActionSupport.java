@@ -2,13 +2,13 @@ package com.huoling.erp.modules.ecom.automation.action;
 
 import com.huoling.erp.common.exception.BizException;
 import com.huoling.erp.common.i18n.Messages;
+import com.huoling.erp.framework.workflow.identity.FlowIdentityProvider;
 import com.huoling.erp.modules.ecom.automation.dto.AutoRuleParts;
-import com.huoling.erp.modules.ecom.automation.mapper.EcomAutoScanMapper;
 import com.huoling.erp.modules.ecom.automation.model.AutoRef;
 import com.huoling.erp.modules.ecom.automation.service.AutoText;
 import com.huoling.erp.modules.ecom.automation.trigger.AutoEvent;
-import com.huoling.erp.modules.ecom.automation.trigger.AutoRows;
 import com.huoling.erp.modules.ecom.entity.EcomStore;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -27,7 +27,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AutoActionSupport {
 
-    private final EcomAutoScanMapper scanMapper;
+    private final FlowIdentityProvider identityProvider;
+    private final EcomDisplayNames displayNames;
     private final EcomStoreService storeService;
 
     /** 接收人：指定用户 + 角色下正常状态的内部用户 + 店铺负责人（事件有店铺且勾选时），去重 */
@@ -37,7 +38,7 @@ public class AutoActionSupport {
             users.addAll(a.userIds());
         }
         if (a.roleIds() != null && !a.roleIds().isEmpty()) {
-            users.addAll(scanMapper.selectRoleUsers(a.roleIds()));
+            users.addAll(identityProvider.listUserIdsByRoleIds(a.roleIds()));
         }
         if (Boolean.TRUE.equals(a.storeOwner())) {
             Long owner = storeOwner(e);
@@ -57,9 +58,9 @@ public class AutoActionSupport {
         }
         if (a.roleIds() != null && !a.roleIds().isEmpty()) {
             Map<Long, String> roles = new LinkedHashMap<>();
-            scanMapper.selectRoles().forEach(r -> roles.put(r.id(), r.name()));
+            identityProvider.listRoles().forEach(r -> roles.put(r.id(), r.name()));
             List<String> names = a.roleIds().stream().map(id -> roles.getOrDefault(id, String.valueOf(id))).toList();
-            parts.add(Messages.get("ecom.text.auto.roleUsers", String.join(", ", names), scanMapper.selectRoleUsers(a.roleIds()).size()));
+            parts.add(Messages.get("ecom.text.auto.roleUsers", String.join(", ", names), identityProvider.listUserIdsByRoleIds(a.roleIds()).size()));
         }
         if (Boolean.TRUE.equals(a.storeOwner())) {
             Long owner = storeOwner(e);
@@ -73,8 +74,7 @@ public class AutoActionSupport {
         if (ids.isEmpty()) {
             return map;
         }
-        Map<Long, String> found = new LinkedHashMap<>();
-        scanMapper.selectUserNames(ids).forEach(r -> found.put(AutoRows.id(r, "id"), AutoRows.str(r, "nickname")));
+        Map<Long, String> found = displayNames.users(ids);
         ids.forEach(id -> map.put(id, found.getOrDefault(id, String.valueOf(id))));
         return map;
     }

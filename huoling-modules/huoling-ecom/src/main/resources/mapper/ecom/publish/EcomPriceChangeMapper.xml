@@ -13,11 +13,10 @@
     </insert>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.ecom.publish.entity.EcomPriceChange">
-        SELECT c.*, s.name AS store_name, s.platform, l.title, u.nickname AS operator_name, r.name AS rule_name
+        SELECT c.*, s.name AS store_name, s.platform, l.title, r.name AS rule_name
         FROM ecom_price_change c
         LEFT JOIN ecom_store s ON s.id = c.store_id
         LEFT JOIN ecom_listing l ON l.id = c.listing_id
-        LEFT JOIN sys_user u ON u.id = c.create_by
         LEFT JOIN ecom_reprice_rule r ON r.id = c.rule_id
         <where>
             <if test="storeId != null">c.store_id = #{storeId}</if>

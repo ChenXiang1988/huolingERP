@@ -34,6 +34,7 @@ import com.huoling.erp.modules.ecom.dev.model.DevLogAction;
 import com.huoling.erp.modules.ecom.dev.model.DevProjectStatus;
 import com.huoling.erp.modules.ecom.dev.model.DevSampleResult;
 import com.huoling.erp.modules.ecom.model.EcomConstants;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.scm.service.ScmSupplierService;
 import com.huoling.erp.modules.wms.entity.WmsMaterial;
 import com.huoling.erp.modules.wms.service.DocNoService;
@@ -88,6 +89,7 @@ public class EcomDevProjectService {
     private final EcomDevSampleMapper sampleMapper;
     private final EcomDevLogMapper logMapper;
     private final EcomProfitSchemeMapper schemeMapper;
+    private final EcomDisplayNames displayNames;
     private final DocNoService docNoService;
     private final WmsMaterialService materialService;
     private final WmsMaterialImageService materialImageService;
@@ -103,6 +105,7 @@ public class EcomDevProjectService {
     public PageResult<EcomDevProject> page(long current, long size, DevProjectQuery query) {
         Page<EcomDevProject> page = Page.of(current, size);
         projectMapper.selectPageList(page, query);
+        fillProjectNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -123,6 +126,7 @@ public class EcomDevProjectService {
             DevProjectQuery sq = new DevProjectQuery(status, q.keyword(), q.ownerId(), q.platform(), q.source(), q.category());
             long count = counts.getOrDefault(status, 0L);
             List<EcomDevProject> items = count == 0 ? List.of() : DataScopes.load(RULE, () -> projectMapper.selectBoard(sq, BOARD_LIMIT));
+            fillProjectNames(items);
             columns.add(new DevBoard.Column(status, count, items));
         }
         return new DevBoard(columns, BOARD_LIMIT);
@@ -131,9 +135,47 @@ public class EcomDevProjectService {
     /** 详情：含样品、流转记录 */
     public EcomDevProject detail(Long id) {
         EcomDevProject p = DataScopes.require(RULE, () -> projectMapper.selectDetail(id), "ecom.error.dev.projectNotFound");
-        p.setSamples(sampleMapper.selectByProject(id));
-        p.setLogs(logMapper.selectByProject(id));
+        fillProjectNames(List.of(p));
+        p.setSamples(fillSampleNames(sampleMapper.selectByProject(id)));
+        p.setLogs(fillLogNames(logMapper.selectByProject(id)));
         return p;
+    }
+
+    /** 负责人、创建人、审批人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillProjectNames(List<EcomDevProject> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return;
+        }
+        List<Long> userIds = new ArrayList<>();
+        for (EcomDevProject p : rows) {
+            userIds.add(p.getOwnerId());
+            userIds.add(p.getCreateBy());
+            userIds.add(p.getApproveBy());
+        }
+        Map<Long, String> names = displayNames.users(userIds);
+        rows.forEach(p -> {
+            p.setOwnerName(names.get(p.getOwnerId()));
+            p.setCreateByName(names.get(p.getCreateBy()));
+            p.setApproveByName(names.get(p.getApproveBy()));
+        });
+    }
+
+    private List<EcomDevSample> fillSampleNames(List<EcomDevSample> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return rows;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomDevSample::getCreateBy).toList());
+        rows.forEach(s -> s.setCreateByName(names.get(s.getCreateBy())));
+        return rows;
+    }
+
+    private List<EcomDevLog> fillLogNames(List<EcomDevLog> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return rows;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomDevLog::getCreateBy).toList());
+        rows.forEach(l -> l.setCreateByName(names.get(l.getCreateBy())));
+        return rows;
     }
 
     /** 按 ID 读取（按数据权限），不存在或无权访问时报错 */

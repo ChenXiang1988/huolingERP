@@ -4,7 +4,7 @@
 
     <!-- 已生成货件的件数：未取消的货件中计入平台 SKU 件数的行 -->
     <sql id="columns">
-        p.*, s.name AS store_name, fw.name AS from_warehouse_name, tw.name AS to_warehouse_name, u.nickname AS create_by_name,
+        p.*, s.name AS store_name, fw.name AS from_warehouse_name, tw.name AS to_warehouse_name,
         COALESCE((SELECT SUM(it.sku_qty) FROM ecom_inbound_item it JOIN ecom_inbound i ON i.id = it.inbound_id
                   WHERE i.plan_id = p.id AND i.status &lt;&gt; 'CANCELLED' AND it.part_main = 1), 0) AS shipped_qty
     </sql>
@@ -14,7 +14,6 @@
         JOIN ecom_store s ON s.id = p.store_id
         LEFT JOIN wms_warehouse fw ON fw.id = p.from_warehouse_id
         LEFT JOIN wms_warehouse tw ON tw.id = p.to_warehouse_id
-        LEFT JOIN sys_user u ON u.id = p.create_by
     </sql>
 
     <sql id="pageFilters">

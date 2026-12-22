@@ -13,6 +13,7 @@ import com.huoling.erp.modules.ecom.oper.mapper.EcomOperReportMapper;
 import com.huoling.erp.modules.ecom.oper.mapper.EcomOpsTargetMapper;
 import com.huoling.erp.modules.ecom.oper.model.EcomAchievementDimension;
 import com.huoling.erp.modules.ecom.oper.model.EcomOpsTargetType;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * 运营目标与绩效：按月为店铺 / 运营人员设置销售额、利润、订单数目标（本位币）；达成率按店铺、按负责人（运营人员目标对比其负责店铺的合计）、
@@ -50,6 +54,7 @@ public class EcomOpsTargetService {
     private final EcomStoreService storeService;
     private final UserLookup userLookup;
     private final ExchangeRateProvider exchangeRateProvider;
+    private final EcomDisplayNames displayNames;
 
     static YearMonth month(String month) {
         try {
@@ -65,7 +70,7 @@ public class EcomOpsTargetService {
     public List<OperViews.TargetEditRow> editRows(String monthText, EcomOpsTargetType type) {
         YearMonth month = month(monthText);
         Map<Long, EcomOpsTarget> targets = targetsOf(month, type);
-        List<Map<String, Object>> stores = reportMapper.selectStores();
+        List<Map<String, Object>> stores = stores();
         Map<Long, StoreTotals> last = totals(month.minusMonths(1));
         List<OperViews.TargetEditRow> rows = new ArrayList<>();
         if (type == EcomOpsTargetType.STORE) {
@@ -89,7 +94,7 @@ public class EcomOpsTargetService {
             }
         } else {
             Map<Long, OperViews.TargetEditRow> byUser = new LinkedHashMap<>();
-            for (Map<String, Object> u : reportMapper.selectOwners()) {
+            for (Map<String, Object> u : owners(stores)) {
                 OperViews.TargetEditRow r = new OperViews.TargetEditRow();
                 r.setRefId(id(u.get("userId")));
                 r.setRefName((String) u.get("nickname"));
@@ -208,7 +213,7 @@ public class EcomOpsTargetService {
     public OperViews.Achievement achievement(String monthText, EcomAchievementDimension dimension) {
         YearMonth month = month(monthText);
         Map<Long, StoreTotals> actual = totals(month);
-        List<Map<String, Object>> stores = reportMapper.selectStores();
+        List<Map<String, Object>> stores = stores();
         Map<Long, EcomOpsTarget> storeTargets = targetsOf(month, EcomOpsTargetType.STORE);
         Map<String, OperViews.AchievementRow> rows = new LinkedHashMap<>();
         if (dimension == EcomAchievementDimension.OWNER) {
@@ -332,7 +337,7 @@ public class EcomOpsTargetService {
         Map<Long, Long> bad = counts(reportMapper.selectBadReviewCounts(begin, end, BAD_RATING));
         Map<Long, OperViews.PerformanceRow> byOwner = new LinkedHashMap<>();
         Map<String, BigDecimal> rates = new HashMap<>();
-        for (Map<String, Object> s : reportMapper.selectStores()) {
+        for (Map<String, Object> s : stores()) {
             Long owner = idOrNull(s.get("ownerId"));
             if (owner == null) {
                 continue;
@@ -386,6 +391,31 @@ public class EcomOpsTargetService {
     }
 
     // ---------------------------------------------------------------- 工具
+
+    /** 全部店铺（含停用）；负责人显示名由 Java 侧按 ownerId 批量回填 */
+    private List<Map<String, Object>> stores() {
+        List<Map<String, Object>> stores = reportMapper.selectStores();
+        Map<Long, String> names = displayNames.users(stores.stream().map(s -> idOrNull(s.get("ownerId"))).toList());
+        stores.forEach(s -> s.put("ownerName", names.get(idOrNull(s.get("ownerId")))));
+        return stores;
+    }
+
+    /** 有负责店铺的用户（仅存在于账号中的用户），按用户 ID 升序；昵称由 Java 侧批量回填 */
+    private List<Map<String, Object>> owners(List<Map<String, Object>> stores) {
+        Set<Long> ownerIds = stores.stream().map(s -> idOrNull(s.get("ownerId"))).filter(Objects::nonNull)
+                .collect(Collectors.toCollection(TreeSet::new));
+        Map<Long, String> names = displayNames.users(ownerIds);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (Long id : ownerIds) {
+            if (names.containsKey(id)) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("userId", id);
+                row.put("nickname", names.get(id));
+                rows.add(row);
+            }
+        }
+        return rows;
+    }
 
     /** 店铺在一段时间内的订单数、销售额、利润（本位币） */
     record StoreTotals(long orders, BigDecimal sales, BigDecimal profit) {

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 订单内部备注与操作日志查询：备注每次添加一条历史（备注人、时间），订单上的备注（列表、导出显示）为最新一条（超过 255 字截断）
@@ -26,10 +27,16 @@ public class EcomOrderNoteService {
     private final EcomOrderMapper orderMapper;
     private final EcomOrderService orderService;
     private final EcomOrderLogService logService;
+    private final EcomDisplayNames displayNames;
 
     public List<EcomOrderNote> list(Long orderId) {
         orderService.require(orderId);
-        return noteMapper.selectByOrderId(orderId);
+        List<EcomOrderNote> rows = noteMapper.selectByOrderId(orderId);
+        if (!rows.isEmpty()) {
+            Map<Long, String> users = displayNames.users(rows.stream().map(EcomOrderNote::getCreateBy).toList());
+            rows.forEach(r -> r.setCreateByName(users.get(r.getCreateBy())));
+        }
+        return rows;
     }
 
     /** 订单的操作日志（详情「处理记录」，新的在前，带操作人） */

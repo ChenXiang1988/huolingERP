@@ -3,9 +3,7 @@
 <mapper namespace="com.huoling.erp.modules.ecom.mapper.EcomOrderLogMapper">
 
     <select id="selectByOrderId" resultType="com.huoling.erp.modules.ecom.entity.EcomOrderLog">
-        SELECT l.*, u.nickname AS create_by_name
-        FROM ecom_order_log l
-        LEFT JOIN sys_user u ON u.id = l.create_by
+        SELECT l.* FROM ecom_order_log l
         WHERE l.order_id = #{orderId}
         ORDER BY l.create_time DESC, l.id DESC
     </select>

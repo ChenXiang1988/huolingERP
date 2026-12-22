@@ -135,20 +135,17 @@
         SELECT <include refid="dimKey"/> AS "groupKey",
                <choose>
                    <when test="dim == 'CUSTOMER' or dim == 'SUPPLIER'">p.name</when>
-                   <when test="dim == 'SALESMAN'">u.nickname</when>
                    <when test="dim == 'MATERIAL'">CONCAT(m.code, ' ', m.name)</when>
                    <otherwise>NULL</otherwise>
                </choose> AS "groupName",
                <include refid="measures"/>
-        <include refid="tradeFrom"/>
-        <if test="dim == 'SALESMAN'">LEFT JOIN sys_user u ON u.id = o.salesman_id</if>
-        <include refid="tradeWhere"/>
-        GROUP BY <include refid="dimKey"/>
-        <choose>
-            <when test="dim == 'CUSTOMER' or dim == 'SUPPLIER'">, p.name</when>
-            <when test="dim == 'SALESMAN'">, u.nickname</when>
-            <when test="dim == 'MATERIAL'">, m.code, m.name</when>
-        </choose>
+       <include refid="tradeFrom"/>
+       <include refid="tradeWhere"/>
+       GROUP BY <include refid="dimKey"/>
+       <choose>
+           <when test="dim == 'CUSTOMER' or dim == 'SUPPLIER'">, p.name</when>
+           <when test="dim == 'MATERIAL'">, m.code, m.name</when>
+       </choose>
         <choose>
             <when test="dim == 'DAY' or dim == 'MONTH'">ORDER BY 1</when>
             <otherwise>ORDER BY SUM(<include refid="sign"/> * (i.amount - i.tax_amount)) DESC, 1</otherwise>
@@ -166,7 +163,7 @@
          issue #93）计算行上的金额；汇总到底部时的调整行取同一条件的合计（selectTotal），按商品、类别等筛选时即所选明细分摊的部分 -->
     <sql id="detailSelect">
         SELECT d.id AS "docId", d.doc_no AS "docNo", d.kind AS "kind", d.biz_date AS "bizDate", p.name AS "partnerName",
-               <if test="sales">u.nickname AS "salesmanName",</if>
+               <if test="sales">o.salesman_id AS "salesmanId",</if>
                w.name AS "warehouseName", m.code AS "materialCode", m.name AS "materialName", m.spec AS "spec", m.unit AS "unit",
                m.category AS "category", m.brand AS "brand",
                <include refid="sign"/> * i.qty AS "qty", i.price AS "price", i.gross_price AS "grossPrice",
@@ -182,9 +179,8 @@
                </if>
                COALESCE(<include refid="settleDiscountAmount"/>, 0) * <include refid="docShare"/> AS "settleDiscount",
                i.remark AS "remark"
-        <include refid="tradeFrom"/>
-        <if test="sales">LEFT JOIN sys_user u ON u.id = o.salesman_id</if>
-        LEFT JOIN wms_warehouse w ON w.id = COALESCE(i.warehouse_id, d.warehouse_id)
+       <include refid="tradeFrom"/>
+       LEFT JOIN wms_warehouse w ON w.id = COALESCE(i.warehouse_id, d.warehouse_id)
         <include refid="tradeWhere"/>
         ORDER BY d.biz_date, d.id, i.id
     </sql>
@@ -201,7 +197,7 @@
     <!-- 单据列表：与明细相同的取数和筛选条件，按出入库单汇总（只含符合条件的明细行），各单合计 = 汇总行 -->
     <sql id="docSelect">
         SELECT d.id AS "docId", d.doc_no AS "docNo", d.kind AS "kind", d.biz_date AS "bizDate", p.name AS "partnerName",
-               <if test="sales">u.nickname AS "salesmanName",</if>
+               <if test="sales">o.salesman_id AS "salesmanId",</if>
                w.name AS "warehouseName", d.remark AS "remark",
                COUNT(*) AS "lineCount",
                SUM(<include refid="sign"/> * i.qty) AS "qty",
@@ -216,10 +212,9 @@
                    SUM(<include refid="freightAmount"/> * <include refid="docShare"/>) AS "freight"
                </if>
         <include refid="tradeFrom"/>
-        <if test="sales">LEFT JOIN sys_user u ON u.id = o.salesman_id</if>
-        LEFT JOIN wms_warehouse w ON w.id = d.warehouse_id
-        <include refid="tradeWhere"/>
-        GROUP BY d.id, d.doc_no, d.kind, d.biz_date, p.name, w.name, d.remark<if test="sales">, u.nickname</if>
+       LEFT JOIN wms_warehouse w ON w.id = d.warehouse_id
+       <include refid="tradeWhere"/>
+        GROUP BY d.id, d.doc_no, d.kind, d.biz_date, p.name, w.name, d.remark<if test="sales">, o.salesman_id</if>
         ORDER BY d.biz_date, d.id
     </sql>
 

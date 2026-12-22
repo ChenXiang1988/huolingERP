@@ -6,6 +6,7 @@ import com.huoling.erp.common.enums.EnableStatus;
 import com.huoling.erp.common.exception.BizException;
 import com.huoling.erp.common.i18n.Messages;
 import com.huoling.erp.common.result.PageResult;
+import com.huoling.erp.framework.workflow.identity.FlowIdentityProvider;
 import com.huoling.erp.framework.security.SecurityUtils;
 import com.huoling.erp.modules.ecom.automation.dto.AutoRuleParts;
 import com.huoling.erp.modules.ecom.automation.dto.AutoViews;
@@ -13,12 +14,12 @@ import com.huoling.erp.modules.ecom.automation.entity.EcomAutoLog;
 import com.huoling.erp.modules.ecom.automation.entity.EcomAutoRule;
 import com.huoling.erp.modules.ecom.automation.mapper.EcomAutoLogMapper;
 import com.huoling.erp.modules.ecom.automation.mapper.EcomAutoRuleMapper;
-import com.huoling.erp.modules.ecom.automation.mapper.EcomAutoScanMapper;
 import com.huoling.erp.modules.ecom.automation.model.AutoFieldType;
 import com.huoling.erp.modules.ecom.automation.model.AutoLogic;
 import com.huoling.erp.modules.ecom.automation.model.AutoTrigger;
 import com.huoling.erp.modules.ecom.automation.trigger.AutoEvent;
 import com.huoling.erp.modules.ecom.automation.trigger.AutoField;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
@@ -46,7 +47,8 @@ public class AutoRuleService {
 
     private final EcomAutoRuleMapper ruleMapper;
     private final EcomAutoLogMapper logMapper;
-    private final EcomAutoScanMapper scanMapper;
+    private final FlowIdentityProvider identityProvider;
+    private final EcomDisplayNames displayNames;
     private final AutoRuleCodec codec;
     private final AutoCatalog catalog;
     private final AutoRuleCache ruleCache;
@@ -57,7 +59,11 @@ public class AutoRuleService {
     public PageResult<EcomAutoRule> page(long current, long size, String keyword, AutoTrigger trigger, EnableStatus status) {
         Page<EcomAutoRule> page = Page.of(current, size);
         ruleMapper.selectPageList(page, keyword, trigger, status, LocalDateTime.now().minusDays(7));
-        page.getRecords().forEach(r -> codec.masked(codec.read(r)));
+        Map<Long, String> names = displayNames.users(page.getRecords().stream().map(EcomAutoRule::getCreateBy).toList());
+        page.getRecords().forEach(r -> {
+            r.setCreateByName(names.get(r.getCreateBy()));
+            codec.masked(codec.read(r));
+        });
         return PageResult.of(page);
     }
 
@@ -68,7 +74,7 @@ public class AutoRuleService {
         r.getActions().stream().filter(a -> a.userIds() != null).forEach(a -> users.addAll(a.userIds()));
         Map<Long, String> names = new java.util.LinkedHashMap<>();
         if (!users.isEmpty()) {
-            scanMapper.selectUserNames(users).forEach(m -> names.put(((Number) m.get("id")).longValue(), String.valueOf(m.get("nickname"))));
+            names.putAll(displayNames.users(users));
         }
         r.setUserNames(names);
         return r;
@@ -84,7 +90,7 @@ public class AutoRuleService {
     }
 
     public List<AutoViews.RoleOption> roles() {
-        return scanMapper.selectRoles();
+        return identityProvider.listRoles().stream().map(r -> new AutoViews.RoleOption(r.id(), r.name())).toList();
     }
 
     // ---------------------------------------------------------------- 维护

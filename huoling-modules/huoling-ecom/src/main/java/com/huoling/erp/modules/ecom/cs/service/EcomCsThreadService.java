@@ -18,6 +18,7 @@ import com.huoling.erp.modules.ecom.cs.connector.ThreadRef;
 import com.huoling.erp.modules.ecom.cs.dto.CsRequests;
 import com.huoling.erp.modules.ecom.cs.dto.CsViews;
 import com.huoling.erp.modules.ecom.cs.dto.ThreadQuery;
+import com.huoling.erp.modules.ecom.cs.entity.EcomCsTicket;
 import com.huoling.erp.modules.ecom.cs.entity.EcomMessage;
 import com.huoling.erp.modules.ecom.cs.entity.EcomMessageThread;
 import com.huoling.erp.modules.ecom.cs.model.CsConstants;
@@ -31,6 +32,7 @@ import com.huoling.erp.modules.ecom.entity.EcomStore;
 import com.huoling.erp.modules.ecom.mapper.EcomCsTicketMapper;
 import com.huoling.erp.modules.ecom.mapper.EcomMessageMapper;
 import com.huoling.erp.modules.ecom.mapper.EcomMessageThreadMapper;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomOrderService;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import lombok.RequiredArgsConstructor;
@@ -67,6 +69,7 @@ public class EcomCsThreadService {
     private final EcomMessageThreadMapper threadMapper;
     private final EcomMessageMapper messageMapper;
     private final EcomCsTicketMapper ticketMapper;
+    private final EcomDisplayNames displayNames;
     private final EcomStoreService storeService;
     private final EcomOrderService orderService;
     private final MessageConnectorRegistry registry;
@@ -79,7 +82,17 @@ public class EcomCsThreadService {
         q.setNow(LocalDateTime.now());
         Page<EcomMessageThread> page = Page.of(current, size);
         threadMapper.selectPageList(page, q);
+        fillThreadOwnerNames(page.getRecords());
         return PageResult.of(page);
+    }
+
+    /** 会话负责人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillThreadOwnerNames(List<EcomMessageThread> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomMessageThread::getOwnerId).toList());
+        rows.forEach(t -> t.setOwnerName(names.get(t.getOwnerId())));
     }
 
     /** 各状态的会话数与超时数（筛选标签页）：PENDING、REPLIED、CLOSED、OVERDUE、ALL */
@@ -106,6 +119,7 @@ public class EcomCsThreadService {
         if (t == null) {
             throw new BizException("ecom.error.cs.threadNotFound");
         }
+        t.setOwnerName(displayNames.nameOf(t.getOwnerId()));
         return t;
     }
 
@@ -114,8 +128,29 @@ public class EcomCsThreadService {
         EcomMessageThread t = require(id);
         MessageConnector c = registry.find(t.getPlatform()).orElse(null);
         boolean canSend = c != null && c.supports(CsCapability.SEND_MESSAGE);
-        return new CsViews.ThreadDetail(t, messageMapper.selectByThread(id), canSend, replyHours(t),
-                ticketMapper.selectBySource(CsSourceType.THREAD, id));
+        List<EcomMessage> messages = messageMapper.selectByThread(id);
+        fillMessageSenderNames(messages);
+        List<EcomCsTicket> tickets = ticketMapper.selectBySource(CsSourceType.THREAD, id);
+        fillTicketCreateByNames(tickets);
+        return new CsViews.ThreadDetail(t, messages, canSend, replyHours(t), tickets);
+    }
+
+    /** 消息发送人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillMessageSenderNames(List<EcomMessage> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomMessage::getSenderId).toList());
+        rows.forEach(m -> m.setSenderName(names.get(m.getSenderId())));
+    }
+
+    /** 会话详情中的售后工单创建人显示名，由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillTicketCreateByNames(List<EcomCsTicket> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = displayNames.users(rows.stream().map(EcomCsTicket::getCreateBy).toList());
+        rows.forEach(k -> k.setCreateByName(names.get(k.getCreateBy())));
     }
 
     /** 订单侧栏：关联订单（按订单的数据权限，没有权限或已删除时为空）与该买家在店铺中的最近 5 张订单 */

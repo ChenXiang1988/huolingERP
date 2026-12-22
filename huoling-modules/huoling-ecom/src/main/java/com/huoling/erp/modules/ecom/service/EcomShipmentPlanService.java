@@ -60,11 +60,13 @@ public class EcomShipmentPlanService {
     private final EcomInboundService inboundService;
     private final WmsWarehouseService warehouseService;
     private final DocNoService docNoService;
+    private final EcomDisplayNames displayNames;
 
     // 数据范围按店铺授权（EcomStoreScope，接口执行期间自动过滤），不再按部门 / 制单人
     public PageResult<EcomShipmentPlan> page(long current, long size, Long storeId, ShipmentPlanStatus status, String keyword) {
         Page<EcomShipmentPlan> page = Page.of(current, size);
         planMapper.selectPageList(page, storeId, status, keyword);
+        fillCreateNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -79,9 +81,19 @@ public class EcomShipmentPlanService {
 
     public EcomShipmentPlan detail(Long id) {
         EcomShipmentPlan p = EcomStoreScope.require(() -> planMapper.selectDetail(id), "ecom.error.catalog.planNotFound");
+        fillCreateNames(List.of(p));
         p.setItems(itemMapper.selectByPlanId(id));
         p.setInbounds(inboundService.listByPlan(id));
         return p;
+    }
+
+    /** 创建人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillCreateNames(List<EcomShipmentPlan> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> users = displayNames.users(rows.stream().map(EcomShipmentPlan::getCreateBy).toList());
+        rows.forEach(r -> r.setCreateByName(users.get(r.getCreateBy())));
     }
 
     private EcomShipmentPlan require(Long id) {

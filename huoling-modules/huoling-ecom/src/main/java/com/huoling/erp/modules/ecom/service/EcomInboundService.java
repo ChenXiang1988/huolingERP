@@ -83,6 +83,7 @@ public class EcomInboundService {
     private final EcomListingService listingService;
     private final EcomBundleService bundleService;
     private final ApplicationEventPublisher eventPublisher;
+    private final EcomDisplayNames displayNames;
 
     /** 可以修改装箱的状态 */
     private static final Set<InboundStatus> BOX_EDITABLE = EnumSet.of(InboundStatus.DRAFT, InboundStatus.APPROVING, InboundStatus.SHIPPED);
@@ -93,6 +94,7 @@ public class EcomInboundService {
     public PageResult<EcomInbound> page(long current, long size, Long storeId, InboundStatus status, String keyword) {
         Page<EcomInbound> page = Page.of(current, size);
         inboundMapper.selectPageList(page, storeId, status, keyword);
+        fillCreateNames(page.getRecords());
         return PageResult.of(page);
     }
 
@@ -107,10 +109,20 @@ public class EcomInboundService {
 
     public EcomInbound detail(Long id) {
         EcomInbound i = EcomStoreScope.require(() -> inboundMapper.selectDetail(id), "ecom.error.inboundNotFound");
+        fillCreateNames(List.of(i));
         i.setItems(itemMapper.selectByInboundId(id));
         i.setBoxes(boxes(id));
         i.setSkuLines(skuLines(i.getItems(), i.getBoxes()));
         return i;
+    }
+
+    /** 创建人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillCreateNames(List<EcomInbound> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> users = displayNames.users(rows.stream().map(EcomInbound::getCreateBy).toList());
+        rows.forEach(r -> r.setCreateByName(users.get(r.getCreateBy())));
     }
 
     /** 发货计划生成的货件（未取消的在前） */

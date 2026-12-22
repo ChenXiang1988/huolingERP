@@ -3,13 +3,12 @@
 <mapper namespace="com.huoling.erp.modules.ecom.mapper.EcomCsTicketMapper">
 
     <sql id="columns">
-        k.*, s.name AS store_name, u.nickname AS create_by_name, r.status AS return_status, o.local_status AS resend_status
+        k.*, s.name AS store_name, r.status AS return_status, o.local_status AS resend_status
     </sql>
 
     <sql id="joins">
         FROM ecom_cs_ticket k
         JOIN ecom_store s ON s.id = k.store_id
-        LEFT JOIN sys_user u ON u.id = k.create_by
         LEFT JOIN ecom_return r ON r.id = k.return_id
         LEFT JOIN ecom_order o ON o.id = k.resend_order_id
     </sql>

@@ -8,6 +8,7 @@ import com.huoling.erp.framework.dict.DictLookup;
 import com.huoling.erp.framework.org.UserLookup;
 import com.huoling.erp.framework.security.LoginUser;
 import com.huoling.erp.framework.security.SecurityUtils;
+import com.huoling.erp.framework.workflow.identity.FlowIdentityProvider;
 import com.huoling.erp.modules.ecom.entity.EcomStore;
 import com.huoling.erp.modules.ecom.model.EcomPlatform;
 import com.huoling.erp.modules.ecom.oper.dto.OperRequests;
@@ -15,6 +16,7 @@ import com.huoling.erp.modules.ecom.oper.dto.OperViews;
 import com.huoling.erp.modules.ecom.oper.entity.EcomStoreMember;
 import com.huoling.erp.modules.ecom.oper.mapper.EcomStoreMemberMapper;
 import com.huoling.erp.modules.ecom.oper.scope.EcomStoreScope;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,10 +24,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -44,6 +48,8 @@ public class EcomStoreMemberService {
     private final EcomStoreService storeService;
     private final UserLookup userLookup;
     private final DictLookup dictLookup;
+    private final EcomDisplayNames displayNames;
+    private final FlowIdentityProvider identityProvider;
 
     /**
      * 当前用户可见的店铺 ID；没有登录用户（定时任务）、超级管理员、全部数据权限时返回 null（不限制）
@@ -83,7 +89,11 @@ public class EcomStoreMemberService {
         memberMapper.selectStorePage(page, keyword, platform, userId);
         List<OperViews.StoreAuthRow> rows = page.getRecords();
         if (!rows.isEmpty()) {
-            Map<Long, List<EcomStoreMember>> byStore = memberMapper.selectByStoreIds(rows.stream().map(OperViews.StoreAuthRow::getStoreId).toList())
+            Map<Long, String> ownerNames = displayNames.users(rows.stream().map(OperViews.StoreAuthRow::getOwnerId).toList());
+            rows.forEach(r -> r.setOwnerName(ownerNames.get(r.getOwnerId())));
+            List<EcomStoreMember> members = memberMapper.selectByStoreIds(rows.stream().map(OperViews.StoreAuthRow::getStoreId).toList());
+            fillUsers(members);
+            Map<Long, List<EcomStoreMember>> byStore = members
                     .stream().collect(Collectors.groupingBy(EcomStoreMember::getStoreId, LinkedHashMap::new, Collectors.toList()));
             rows.forEach(r -> r.setMembers(byStore.getOrDefault(r.getStoreId(), List.of())));
         }
@@ -92,7 +102,7 @@ public class EcomStoreMemberService {
 
     public List<EcomStoreMember> members(Long storeId) {
         storeService.get(storeId);
-        return memberMapper.selectByStoreIds(List.of(storeId));
+        return fillUsers(memberMapper.selectByStoreIds(List.of(storeId)));
     }
 
     /** 保存店铺的授权成员（整体替换）；负责人不需要授权 */
@@ -120,7 +130,8 @@ public class EcomStoreMemberService {
         UserLookup.UserBrief user = userLookup.require(userId, "ecom.error.oper.userNotFound");
         Long me = SecurityUtils.getUserIdOrNull();
         boolean unrestricted = me != null && me.equals(userId) && unrestricted(SecurityUtils.getLoginUser());
-        return new OperViews.UserStores(userId, user.nickname(), unrestricted, memberMapper.selectOwnedStores(userId), memberMapper.selectByUser(userId));
+        List<EcomStoreMember> granted = fillUsers(memberMapper.selectByUser(userId));
+        return new OperViews.UserStores(userId, user.nickname(), unrestricted, memberMapper.selectOwnedStores(userId), granted);
     }
 
     /**
@@ -178,12 +189,31 @@ public class EcomStoreMemberService {
 
     /** 按登录名查找账号 ID（演示数据用），不存在为 null */
     public Long userIdByUsername(String username) {
-        return memberMapper.selectUserIdByUsername(username);
+        return identityProvider.findUserIdByUsername(username);
     }
 
     /** 用户昵称，不存在为 null */
     public String nickname(Long userId) {
-        return userId == null ? null : memberMapper.selectNickname(userId);
+        return userId == null ? null : userLookup.nameOf(userId);
+    }
+
+    /** 回填授权成员的账号用户名、昵称：用户 ID 去重后逐个查询，账号不存在的成员保持为空 */
+    private List<EcomStoreMember> fillUsers(List<EcomStoreMember> members) {
+        if (members.isEmpty()) {
+            return members;
+        }
+        Map<Long, UserLookup.UserBrief> users = new HashMap<>();
+        for (Long id : members.stream().map(EcomStoreMember::getUserId).filter(Objects::nonNull).distinct().toList()) {
+            userLookup.find(id).ifPresent(u -> users.put(id, u));
+        }
+        for (EcomStoreMember m : members) {
+            UserLookup.UserBrief u = m.getUserId() == null ? null : users.get(m.getUserId());
+            if (u != null) {
+                m.setUsername(u.username());
+                m.setNickname(u.nickname());
+            }
+        }
+        return members;
     }
 
     /** 店铺不存在或不可见时报错 */

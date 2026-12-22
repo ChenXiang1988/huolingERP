@@ -14,6 +14,7 @@ import com.huoling.erp.modules.ecom.assistant.mapper.EcomOpsReportSubMapper;
 import com.huoling.erp.modules.ecom.assistant.model.OpsPushChannel;
 import com.huoling.erp.modules.ecom.entity.EcomStore;
 import com.huoling.erp.modules.ecom.oper.scope.EcomStoreScope;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -42,9 +43,12 @@ public class EcomOpsReportSubService {
     private final EcomStoreService storeService;
     private final UserLookup userLookup;
     private final ObjectProvider<ChannelMessageSender> channelSender;
+    private final EcomDisplayNames displayNames;
 
     public List<EcomOpsReportSub> list() {
         List<EcomOpsReportSub> subs = subMapper.selectListWithUser();
+        Map<Long, String> userNames = displayNames.users(subs.stream().map(EcomOpsReportSub::getUserId).toList());
+        subs.forEach(s -> s.setUserName(userNames.get(s.getUserId())));
         Set<Long> ids = new LinkedHashSet<>();
         subs.forEach(s -> ids.addAll(storeIds(s)));
         Map<Long, String> names = EcomStoreScope.unrestricted(() -> storeService.byIds(ids)).stream()

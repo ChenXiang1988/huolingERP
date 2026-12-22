@@ -6,7 +6,7 @@
         o.id, o.account_id, o.scm_order_id, o.ali_order_id, o.seller_login_id, o.seller_name, o.status, o.ali_status, o.product_amount,
         o.shipping_fee, o.total_amount, o.total_qty, o.logistics_company, o.logistics_no, o.message, o.ali_create_time, o.pay_time, o.ship_time,
         o.receive_time, o.sync_time, o.sync_message, o.create_by, o.create_time, o.update_time,
-        a.name AS account_name, so.order_no AS scm_order_no, sp.name AS supplier_name, u.nickname AS create_by_name,
+        a.name AS account_name, so.order_no AS scm_order_no, sp.name AS supplier_name,
         (SELECT COUNT(*) FROM ecom_1688_order_item i WHERE i.order_id = o.id) AS item_count
     </sql>
 
@@ -16,7 +16,6 @@
         LEFT JOIN ecom_1688_account a ON a.id = o.account_id
         LEFT JOIN scm_order so ON so.id = o.scm_order_id
         LEFT JOIN scm_supplier sp ON sp.id = so.partner_id
-        LEFT JOIN sys_user u ON u.id = o.create_by
     </sql>
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.ecom.dev.entity.Ecom1688Order">

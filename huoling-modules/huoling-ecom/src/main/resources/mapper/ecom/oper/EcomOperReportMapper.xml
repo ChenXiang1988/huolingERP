@@ -2,20 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.huoling.erp.modules.ecom.oper.mapper.EcomOperReportMapper">
 
-    <!-- 负责人昵称来自 sys_user（只读 JOIN） -->
     <select id="selectStores" resultType="java.util.Map">
         SELECT s.id AS "storeId", s.code AS "code", s.name AS "name", s.platform AS "platform", s.marketplace AS "marketplace",
-               s.currency AS "currency", s.owner_id AS "ownerId", u.nickname AS "ownerName", s.status AS "status"
+               s.currency AS "currency", s.owner_id AS "ownerId", s.status AS "status"
         FROM ecom_store s
-        LEFT JOIN sys_user u ON u.id = s.owner_id
         ORDER BY s.id
-    </select>
-
-    <select id="selectOwners" resultType="java.util.Map">
-        SELECT u.id AS "userId", u.nickname AS "nickname"
-        FROM sys_user u
-        WHERE EXISTS (SELECT 1 FROM ecom_store s WHERE s.owner_id = u.id)
-        ORDER BY u.id
     </select>
 
     <select id="selectOrderTotals" resultType="java.util.Map">

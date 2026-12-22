@@ -3,10 +3,8 @@
 <mapper namespace="com.huoling.erp.modules.ecom.mapper.EcomFeedbackMapper">
 
     <select id="selectPageList" resultType="com.huoling.erp.modules.ecom.cs.entity.EcomFeedback">
-        SELECT f.*, s.name AS store_name, u.nickname AS handler_name
-        FROM ecom_feedback f
+        SELECT f.*, s.name AS store_name FROM ecom_feedback f
         JOIN ecom_store s ON s.id = f.store_id
-        LEFT JOIN sys_user u ON u.id = f.handler_id
         <where>
             <if test="q.storeId != null">AND f.store_id = #{q.storeId}</if>
             <if test="q.platform != null">AND f.platform = #{q.platform}</if>

@@ -42,4 +42,11 @@ public interface FlowIdentityProvider {
 
     /** 启用的角色，用于按角色指定审批人 */
     List<FlowRole> listRoles();
+
+    /**
+     * 按登录名精确查找用户 ID（不限制账号状态，也不排除门户账号），不存在时返回 null
+     */
+    default Long findUserIdByUsername(String username) {
+        return null;
+    }
 }

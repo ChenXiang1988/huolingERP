@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -23,10 +24,16 @@ public class EcomOrderLogService {
     static final int CONTENT_MAX = 500;
 
     private final EcomOrderLogMapper logMapper;
+    private final EcomDisplayNames displayNames;
 
     /** 订单的操作日志（新的在前） */
     public List<EcomOrderLog> list(Long orderId) {
-        return logMapper.selectByOrderId(orderId);
+        List<EcomOrderLog> rows = logMapper.selectByOrderId(orderId);
+        if (!rows.isEmpty()) {
+            Map<Long, String> users = displayNames.users(rows.stream().map(EcomOrderLog::getCreateBy).toList());
+            rows.forEach(r -> r.setCreateByName(users.get(r.getCreateBy())));
+        }
+        return rows;
     }
 
     /** 记录一张订单的动作，content 可为空 */

@@ -3,9 +3,7 @@
 <mapper namespace="com.huoling.erp.modules.ecom.mapper.EcomMessageMapper">
 
     <select id="selectByThread" resultType="com.huoling.erp.modules.ecom.cs.entity.EcomMessage">
-        SELECT m.*, u.nickname AS sender_name
-        FROM ecom_message m
-        LEFT JOIN sys_user u ON u.id = m.sender_id
+        SELECT m.* FROM ecom_message m
         WHERE m.thread_id = #{threadId}
         ORDER BY m.sent_time, m.id
     </select>

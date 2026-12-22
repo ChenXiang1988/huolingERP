@@ -53,6 +53,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 采购计划：补货建议（本地仓采购）勾选生成 → 草稿（调整数量、供应商、单价、到货日期）→ 审核 → 生成采购订单（按供应商拆单，
@@ -77,18 +78,34 @@ public class EcomPurchasePlanService {
     private final ScmOrderService orderService;
     private final ScmPricingService pricingService;
     private final ObjectMapper objectMapper;
+    private final EcomDisplayNames displayNames;
 
     @DataPermission(table = "ecom_purchase_plan", deptColumn = "dept_id", userColumn = "create_by")
     public PageResult<EcomPurchasePlan> page(long current, long size, PurchasePlanStatus status, String keyword) {
         Page<EcomPurchasePlan> page = Page.of(current, size);
         planMapper.selectPageList(page, status, keyword);
+        fillNames(page.getRecords());
         return PageResult.of(page);
     }
 
     public EcomPurchasePlan detail(Long id) {
         EcomPurchasePlan p = DataScopes.require(PLAN_RULE, () -> planMapper.selectDetail(id), "ecom.error.purchase.planNotFound");
+        fillNames(List.of(p));
         p.setItems(itemMapper.selectByPlanId(id));
         return p;
+    }
+
+    /** 创建人、审核人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillNames(List<EcomPurchasePlan> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        Map<Long, String> users = displayNames.users(rows.stream()
+                .flatMap(r -> Stream.of(r.getCreateBy(), r.getApproveBy())).toList());
+        rows.forEach(r -> {
+            r.setCreateByName(users.get(r.getCreateBy()));
+            r.setApproveByName(users.get(r.getApproveBy()));
+        });
     }
 
     private EcomPurchasePlan require(Long id) {

@@ -18,6 +18,7 @@ import com.huoling.erp.modules.ecom.assistant.model.OpsReportAiStatus;
 import com.huoling.erp.modules.ecom.assistant.model.OpsReportSource;
 import com.huoling.erp.modules.ecom.entity.EcomStore;
 import com.huoling.erp.modules.ecom.oper.scope.EcomStoreScope;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomStoreService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +38,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -64,17 +66,22 @@ public class EcomOpsReportService {
     private final ObjectProvider<AiTextGenerator> generator;
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
+    private final EcomDisplayNames displayNames;
 
     // ---------------------------------------------------------------- 查询
 
     public PageResult<EcomOpsReport> page(long current, long size, LocalDate begin, LocalDate end, Long storeId) {
         Page<EcomOpsReport> page = Page.of(current, size);
         reportMapper.selectPageList(page, begin, end, storeId);
+        Map<Long, String> names = displayNames.users(page.getRecords().stream().map(EcomOpsReport::getCreateBy).toList());
+        page.getRecords().forEach(r -> r.setCreateByName(names.get(r.getCreateBy())));
         return PageResult.of(page);
     }
 
     public EcomOpsReport get(Long id) {
-        return EcomStoreScope.require(() -> reportMapper.selectVisible(id), "ecom.error.asst.reportNotFound");
+        EcomOpsReport report = EcomStoreScope.require(() -> reportMapper.selectVisible(id), "ecom.error.asst.reportNotFound");
+        report.setCreateByName(displayNames.nameOf(report.getCreateBy()));
+        return report;
     }
 
     /** 详情：日报 + 结构化内容（要点按当前语言生成文字） */

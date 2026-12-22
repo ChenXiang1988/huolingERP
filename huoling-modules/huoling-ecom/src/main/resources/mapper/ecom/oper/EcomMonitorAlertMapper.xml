@@ -13,15 +13,13 @@
         </if>
     </sql>
 
-    <!-- 处理人昵称来自 sys_user（只读 JOIN） -->
+    <!-- 处理人昵称由服务层通过 FlowIdentityProvider 批量回填 -->
     <select id="selectPageList" resultType="com.huoling.erp.modules.ecom.oper.entity.EcomMonitorAlert">
         SELECT a.id, a.monitor_id, a.store_id, a.alert_date, a.alert_type, a.old_value, a.new_value, a.status, a.handler_id, a.handle_time,
                a.handle_note, a.create_time, a.update_time,
-               m.platform, m.marketplace, m.item_id, m.title, m.monitor_type, s.name AS store_name, u.nickname AS handler_name
-        FROM ecom_monitor_alert a
+               m.platform, m.marketplace, m.item_id, m.title, m.monitor_type, s.name AS store_name FROM ecom_monitor_alert a
         JOIN ecom_monitor m ON m.id = a.monitor_id
         LEFT JOIN ecom_store s ON s.id = a.store_id
-        LEFT JOIN sys_user u ON u.id = a.handler_id
         <where>
             <if test="q.status != null">a.status = #{q.status}</if>
             <include refid="filters"/>

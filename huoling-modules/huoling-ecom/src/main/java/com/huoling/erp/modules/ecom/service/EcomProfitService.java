@@ -54,6 +54,7 @@ public class EcomProfitService {
 
     private final EcomProfitMapper profitMapper;
     private final ExchangeRateProvider rateProvider;
+    private final EcomDisplayNames displayNames;
 
     /**
      * @param keyword 按平台 SKU、商品标题、物料编码 / 名称过滤（只保留匹配的 SKU 单元）
@@ -74,7 +75,9 @@ public class EcomProfitService {
             BigDecimal rate = rates.computeIfAbsent(t.getCurrency() + "|" + t.getPeriod(), k -> rateOf(t.getCurrency(), t.getPeriod()));
             distribute(cells, t, Decimals.money(Decimals.nz(t.getAmount()).multiply(rate)), (c, v) -> c.setAdSpend(add(c.getAdSpend(), v)));
         }
-        Map<Long, StoreAttr> stores = profitMapper.selectStores().stream().collect(Collectors.toMap(StoreAttr::getStoreId, Function.identity()));
+        List<StoreAttr> storeAttrs = profitMapper.selectStores();
+        fillStoreOwnerNames(storeAttrs);
+        Map<Long, StoreAttr> stores = storeAttrs.stream().collect(Collectors.toMap(StoreAttr::getStoreId, Function.identity()));
         Map<String, SkuAttr> skus = new HashMap<>();
         for (SkuAttr a : profitMapper.selectSkuAttrs(storeId)) {
             skus.put(a.getStoreId() + "|" + a.getSellerSku(), a);
@@ -136,6 +139,15 @@ public class EcomProfitService {
     }
 
     // ---------------------------------------------------------------- 单元
+
+    /** 店铺负责人显示名由系统模块批量提供，不在 SQL 中 JOIN sys_user */
+    private void fillStoreOwnerNames(List<StoreAttr> stores) {
+        if (stores.isEmpty()) {
+            return;
+        }
+        Map<Long, String> users = displayNames.users(stores.stream().map(StoreAttr::getOwnerId).toList());
+        stores.forEach(s -> s.setOwnerName(users.get(s.getOwnerId())));
+    }
 
     private Map<String, Cell> orderCells(LocalDate begin, LocalDate end, Long storeId) {
         Map<String, Cell> cells = new LinkedHashMap<>();

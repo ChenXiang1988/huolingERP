@@ -15,6 +15,7 @@ import com.huoling.erp.modules.ecom.fba.entity.EcomAmzReport;
 import com.huoling.erp.modules.ecom.fba.mapper.EcomAmzReportMapper;
 import com.huoling.erp.modules.ecom.fba.model.AmzReportStatus;
 import com.huoling.erp.modules.ecom.fba.model.AmzReportType;
+import com.huoling.erp.modules.ecom.service.EcomDisplayNames;
 import com.huoling.erp.modules.ecom.service.EcomSyncService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -52,6 +54,7 @@ public class AmzReportService {
     private static final Set<AmzReportStatus> RUNNING = EnumSet.of(AmzReportStatus.SUBMITTED, AmzReportStatus.PROCESSING);
 
     private final EcomAmzReportMapper reportMapper;
+    private final EcomDisplayNames displayNames;
     private final AmazonReportsClient client;
     private final EcomSyncService syncService;
     private final FbaSupport support;
@@ -61,6 +64,8 @@ public class AmzReportService {
     public PageResult<EcomAmzReport> page(long current, long size, Long storeId, AmzReportType type, AmzReportStatus status) {
         Page<EcomAmzReport> page = Page.of(current, size);
         reportMapper.selectPageList(page, storeId, type, status);
+        Map<Long, String> names = displayNames.users(page.getRecords().stream().map(EcomAmzReport::getCreateBy).toList());
+        page.getRecords().forEach(r -> r.setCreateByName(names.get(r.getCreateBy())));
         return PageResult.of(page);
     }
 
@@ -69,6 +74,7 @@ public class AmzReportService {
         if (r == null) {
             throw new BizException("ecom.error.fba.reportNotFound");
         }
+        r.setCreateByName(displayNames.nameOf(r.getCreateBy()));
         return r;
     }
 
